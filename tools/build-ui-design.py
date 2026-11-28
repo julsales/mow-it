@@ -9,7 +9,7 @@ from html import escape
 import json
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'docs/art/openpencil'
+OUT = ROOT / 'design/art/openpencil'
 OUT.mkdir(parents=True, exist_ok=True)
 INK, CREAM, GOLD, GREEN, BLUE, CORAL = '#2A2018', '#FBF3DF', '#F2C75C', '#7FA65A', '#63A9D1', '#DF865E'
 

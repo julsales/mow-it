@@ -98,5 +98,5 @@ for i, name in enumerate(icons):
         thumb = im.resize((size, size), Image.Resampling.LANCZOS)
         sheet.paste(thumb, (x+dx, y+18+(112-size)//2), thumb)
     draw.text((x+12, y+142), name, fill=INK)
-sheet.save(ROOT / 'docs/art/icons-v2-preview.png')
+sheet.save(ROOT / 'design/art/icons-v2-preview.png')
 print(f'Rendered {len(icons)} original icons at 1024px; preview includes 112/48/24px.')

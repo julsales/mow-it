@@ -49,11 +49,11 @@ Status key: 🗺️ mapped (researched, not yet inserted) · 🔎 verify in Stud
 The owner requested a richer simulator family and rejected the flat heavy
 brown-outline board. Native image_gen produced the following project-bound
 art in `assets/UI/generated-v3/`; prompts and generation IDs are recorded in
-`docs/art/generated-v3/prompts.json`. Reference: the owner's supplied simulator
+`design/art/generated-v3/prompts.json`. Reference: the owner's supplied simulator
 screenshot, used for style/composition rather than copied logos/characters.
 Audit: 20 PNG files, RGBA with transparent exteriors; no scripts or linked
 content. Original generated pixel/alpha data is preserved. The presentation
-background in `docs/art/generated-v3/` is design-only, not a new map asset.
+background in `design/art/generated-v3/` is design-only, not a new map asset.
 
 | Family | Files | Status |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ HUD/shop/gamepass art all match. Mixed icon styles = instant slop look.
 Current revision: five project-owned, text-free components were authored as
 editable OpenPencil layers: `panel-frame`, `nav-crew`, `nav-shop`, `nav-quests`,
 `nav-rewards`. Sources, exported SVGs and the `.fig` document are in
-`docs/art/openpencil/`; 512px RGBA runtime candidates are in `assets/UI/`.
+`design/art/openpencil/`; 512px RGBA runtime candidates are in `assets/UI/`.
 Audit: local SVG paths only; no scripts, links or external images. Alpha was
 verified after removing the editor exporter's opaque full-canvas rectangle
 with `tools/render-ui-chrome.py`. Status: **exported, upload and Studio Play
@@ -190,19 +190,19 @@ Rejected: Plants vs. Zombies, Minecraft, Geometry Dash, Undertale, Baldi and sim
 
 ## 7. Owner's interface direction (2026-11-12)
 
-The owner supplied `docs/art/ui-reference.png` for the farm-stall interface.
+The owner supplied `design/art/ui-reference.png` for the farm-stall interface.
 The palette is centralized in `Shared/Config/Interface.luau`; new operations
 panels and Shop reuse it. The image's offers/prices are illustrations only.
 
 | Need | Source | License / provenance | Audit | Destination |
 | --- | --- | --- | --- | --- |
-| Interface reference | Owner attachment, `docs/art/ui-reference.png` | Provided for this project; reference, not imported as game art | Reference only; no executable content | `docs/art/` |
-| Individual icon references | Crops in `docs/art/references/` | Derived from the owner's supplied reference | Reference only; not final art | Art generation input |
-| Farm Shop icon / Starter Pack chest | Canva generated using the owner reference | Generated study boards; reviewed as reference only | Generated outputs are not standalone icon files; see artwork README | See `docs/art/asset-brief.md` |
+| Interface reference | Owner attachment, `design/art/ui-reference.png` | Provided for this project; reference, not imported as game art | Reference only; no executable content | `design/art/` |
+| Individual icon references | Crops in `design/art/references/` | Derived from the owner's supplied reference | Reference only; not final art | Art generation input |
+| Farm Shop icon / Starter Pack chest | Canva generated using the owner reference | Generated study boards; reviewed as reference only | Generated outputs are not standalone icon files; see artwork README | See `design/art/asset-brief.md` |
 | Planting-bed preview | Project-authored wood rails, soil and BillboardGui, in `PlotVisuals.client.luau` | Project code; no external assets | Source reviewed; visual QA pending | Client-only previews at shared planting contract positions |
 
 The eight reference-derived icons were inspected as a contact sheet and uploaded
 through Studio MCP on 2026-11-12. They contain image pixels only, no scripts or
 models. Their source, resolution limit and content IDs are recorded in
-`docs/art/README.md`; the source PNGs live in `assets/UI/`. These are distinct from
+`design/art/README.md`; the source PNGs live in `assets/UI/`. These are distinct from
 the Canva-generated study sheets, which remain reference material.

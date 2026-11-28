@@ -16,7 +16,7 @@ import urllib.error
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'docs/art/generated-v3'
+OUT = ROOT / 'design/art/generated-v3'
 STATE = Path('/tmp/mowit-pencil-assembly-v3.json')
 INK, WHITE, TEAL = '#102D43', '#FFFFFF', '#073746'
 SKINS = ROOT / 'assets/UI/generated-v3'

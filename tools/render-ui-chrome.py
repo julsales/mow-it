@@ -11,7 +11,7 @@ import cairosvg
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'docs/art/openpencil'
+SOURCE = ROOT / 'design/art/openpencil'
 for path in sorted(SOURCE.glob('*.openpencil.svg')):
     node = ET.fromstring(path.read_text())
     removed = 0
