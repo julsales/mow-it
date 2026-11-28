@@ -1,5 +1,5 @@
 --!strict
--- Screen UI layout and look. Design source: docs/art/generated-v3/mow-it-ui-v3.fig
+-- Screen UI layout and look. Design source: design/art/generated-v3/mow-it-ui-v3.fig
 -- (OpenPencil boards 1-5, exports board-*.png next to it). Colors is the warm
 -- world palette (billboards, confetti); Theme is the screen UI from the boards.
 local function hex(value: string): Color3 return Color3.fromHex(value) end

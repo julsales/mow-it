@@ -1,6 +1,6 @@
 --!strict
 -- Shared look of the screen UI, built from the OpenPencil boards in
--- docs/art/generated-v3 (mow-it-ui-v3.fig): dark teal glass windows with a
+-- design/art/generated-v3 (mow-it-ui-v3.fig): dark teal glass windows with a
 -- cyan rim, a blue header bar, glossy buttons with a navy outline, and the
 -- generated glossy icons. Every HUD script builds from these widgets; none
 -- styles its own frames. Numbers and colors live in Shared/Config/Interface.

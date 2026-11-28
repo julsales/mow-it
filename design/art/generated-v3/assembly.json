@@ -6,7 +6,7 @@
     "y": 0,
     "images": {
       "asset_1": {
-        "path": "docs/art/generated-v3/background.png",
+        "path": "design/art/generated-v3/background.png",
         "mode": "FILL"
       },
       "asset_2": {
@@ -364,7 +364,7 @@
     "y": 990,
     "images": {
       "asset_1": {
-        "path": "docs/art/generated-v3/background.png",
+        "path": "design/art/generated-v3/background.png",
         "mode": "FILL"
       },
       "asset_2": {
