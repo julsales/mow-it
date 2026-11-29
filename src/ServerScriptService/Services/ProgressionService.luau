@@ -22,22 +22,27 @@ local function notify(player, text)
 	(remotes.Notify :: RemoteEvent):FireClient(player, text)
 end
 
+-- Pays out every tutorial step the player has reached. Runs on every
+-- profile change, so cutting, selling and buying advance it directly.
+local checking: { [Player]: boolean } = {}
 function ProgressionService.Tutorial(player: Player)
 	local profile = Profiles.Get(player)
-	if not profile or not remotes then return end
+	if not profile or not remotes or checking[player] then return end
+	checking[player] = true
+	local advanced = false
 	while true do
-		local step = Tuning.Tutorial[profile.TutorialStep]
+		local step = Rules.TutorialStep(profile)
 		if not step then break end
-		local complete = (step.Id == "cut" and profile.LifetimeGrass >= step.Target)
-			or (step.Id == "sell" and profile.SellCount >= step.Target)
-			or (step.Id == "tool" and profile.OwnedToolIds.safety_scissors)
-			or (step.Id == "expansion" and profile.UnlockedZoneIds.backyard)
-		if not complete then break end
+		local have, need = Rules.TutorialProgress(profile, step)
+		if have < need then break end
 		Rules.AwardCoins(profile, step.Coins)
 		profile.Clovers += step.Clovers
 		profile.TutorialStep += 1
-		notify(player, "Objective complete! Coins and Clovers collected.")
+		notify(player, ("%s: done! +%d Coins, +%d Clovers"):format(step.Title, step.Coins, step.Clovers))
+		advanced = true
 	end
+	checking[player] = nil
+	if advanced then Profiles.NotifyChanged(player) end
 end
 
 local function action(player: Player, name: any, id: any)
@@ -58,10 +63,17 @@ local function action(player: Player, name: any, id: any)
 			if not profile.UnlockedZoneIds[def.Expansion] then message = "Unlock the Crew's expansion first."; break end
 			if bought >= row.Stock then message = "Your stock is sold out until the next restock."; break end
 			if profile.Clovers < row.Price then message = "Not enough Clovers. Complete jobs or keep mowing."; break end
-			if not Rules.AddCrew(profile, id) then message = "Crew roster is full."; break end
+			local uid = Rules.AddCrew(profile, id)
+			if not uid then message = "Crew roster is full."; break end
 			profile.Clovers -= row.Price
 			profile.MarketBought[id] = bought + 1
-			message = "Welcome, " .. def.DisplayName .. "! Equip them in Crew."
+			-- A free slot takes the new hire right away: no trip to the Crew tab.
+			if #profile.EquippedCrew < Rules.CrewSlots(profile) then
+				table.insert(profile.EquippedCrew, uid)
+				message = "Welcome, " .. def.DisplayName .. "! They are mowing with you now."
+			else
+				message = "Welcome, " .. def.DisplayName .. "! Equip them in Crew when a slot is free."
+			end
 			break
 		end
 	elseif name == "EquipCrew" then
@@ -94,9 +106,13 @@ local function action(player: Player, name: any, id: any)
 	elseif name == "AbandonContract" then message = Contracts.Abandon(player)
 	elseif name == "Plant" then message = Plots.Plant(player, id)
 	elseif name == "CollectOffline" then
-		local stored = GrassBag.Add(profile, "normal", profile.OfflineGrass)
+		local average = if profile.OfflineGrass > 0 then profile.OfflineWorth / profile.OfflineGrass else 1
+		local stored = GrassBag.Add(profile, "normal", profile.OfflineGrass, math.max(1, average))
 		profile.OfflineGrass -= stored
+		profile.OfflineWorth = if profile.OfflineGrass > 0 then profile.OfflineGrass * average else 0
 		message = if stored > 0 then "Offline grass collected. Take it to your Baler to cash it in." else "No grass collected. Check your storage and offline production."
+	elseif name == "DismissAway" then
+		profile.AwayReport = false
 	elseif name == "Daily" then
 		local time = os.time()
 		local ready, streak = Rules.DailyStatus(profile, time)
@@ -157,7 +173,8 @@ function ProgressionService.Init(folder: Folder, economy)
 	Contracts.Init(folder);
 	Quests.Init(folder);
 	(folder.GameAction :: RemoteEvent).OnServerEvent:Connect(action)
-	Players.PlayerRemoving:Connect(function(player) lastRequest[player] = nil; confirmUntil[player] = nil end)
+	Profiles.OnChanged(function(player) ProgressionService.Tutorial(player) end)
+	Players.PlayerRemoving:Connect(function(player) lastRequest[player] = nil; confirmUntil[player] = nil; checking[player] = nil end)
 	task.spawn(function()
 		while true do
 			task.wait(Tuning.CrewTickSeconds)

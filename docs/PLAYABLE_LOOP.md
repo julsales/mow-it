@@ -8,20 +8,22 @@ already-merged #8. The published LandPlaceId remains 83958278376153.
 Connect Rojo to `default.project.json`, then Play Solo. The current baked map is
 preserved. Cut the lawn, load it into the Baler at your base (or an island's drop-off pad),
 click the bales to sell them (docs/HAY_YARD.md), and buy better tools and
-storage in Shop. Gate purchases require both Coins and Company Level. Helpers
-use the host's open land, with their own shop progression and earnings.
+storage at the tool stands. Gate purchases require both Coins and Company Level.
+Grass sells at the value of the island it was cut on. Hold the click to keep
+cutting. The quest card names the next tutorial step (Config/Progression.Tutorial).
 
-The left HUD opens Crew, Shop, Quests (Jobs) and Rewards. Crew's panel has Market,
+The left HUD opens Crew, Passes, Quests (Jobs) and Rewards. Crew's panel has Market,
 Garden and Franchise tabs too. Market uses Clovers and restocks on global
 five-minute boundaries; inventory and remaining stock belong to each player.
 Equip copies, switch equipped Crew to Station while standing on your own lawn,
 or merge three matching copies. Crew and purchased automation use the same
 server harvest function as the player's tool.
 
-Jobs mark an existing expansion as the client yard, scale the target with the
-qualifying party, and pay each participant. Only grass cut in that expansion
-advances the target. Completing late pays 40%; the host can abandon without a
-fee. Weather changes special-variant chances, and selling prices each carried
+Jobs mark an existing expansion as the client yard. Every player runs their
+own job (published as attributes on the Player); it pays about twice what its
+grass sells for, and the next job waits a cooldown. Only grass cut in that
+expansion advances the target. Completing late pays 40%; abandoning costs only
+the cooldown. Weather changes special-variant chances, and selling prices each carried
 variant independently.
 
 Garden offers two visible beds per expansion, positioned from GrassArea
@@ -39,8 +41,11 @@ Franchise requires Mega Fields and the configured run-earnings threshold. Review
 and confirm the reset within 30 seconds. Coins, tools, storage, expansions,
 automation, Company Level and planted beds reset. Crew/evolution, Clovers,
 permanent upgrades and lifetime statistics survive. Franchise points buy the
-permanent tree. Equipped Station Crew produce offline only after an offline cap
-is earned; collect into storage on your own land, then sell physically.
+permanent tree. Equipped Station Crew produce offline (2 h cap to start, more with
+automation); collect into storage on your own land, then sell physically. While
+away, the hay yard keeps pressing and customers buy the waiting bales (8 h cap);
+Rewards opens with a welcome-back card on return. The admin panel's
+SIMULATE AWAY button tests this in Studio, where nothing is saved.
 
 ## Automated checks
 

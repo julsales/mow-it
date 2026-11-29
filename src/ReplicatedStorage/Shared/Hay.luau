@@ -10,6 +10,7 @@
 --   }
 
 local Config = require(script.Parent.Config.HayYard)
+local Rules = require(script.Parent.ProgressionRules)
 local GrassBag = require(script.Parent.GrassBag)
 local Zones = require(script.Parent.Config.Zones)
 
@@ -94,6 +95,59 @@ end
 -- 0..1, how full the hopper looks (a full storage load fills it).
 function Hay.HopperRatio(profile: any): number
 	return math.clamp(Hay.State(profile).Units / math.max(GrassBag.Capacity(profile), 1), 0, 1)
+end
+
+export type AwayReport = { Seconds: number, Pressed: number, Sold: number, Coins: number, Grass: number }
+
+-- The yard's work while the player was away `seconds` (profile load,
+-- ProfileService). Pays the Coins and returns what happened, or nil when
+-- nothing did. Same rates as the live yard (HayService), averaged.
+function Hay.AccrueOffline(profile: any, seconds: number): AwayReport?
+	seconds = math.clamp(seconds, 0, Config.Offline.MaxHours * 3600)
+	local state = Hay.State(profile)
+	local level = Hay.Level(profile)
+	local pressed = 0
+	local presses = math.floor(seconds / level.BaleSeconds)
+	for _ = 1, presses do
+		if state.Units <= 0 or Hay.IsStackFull(profile) then
+			break
+		end
+		for _ = 1, level.Batch do
+			if state.Units <= 0 or Hay.IsStackFull(profile) then
+				break
+			end
+			local take = math.min(state.Units, Hay.BaleUnits(profile))
+			local value = state.Value * take / state.Units
+			state.Units -= take
+			state.Value -= value
+			if state.Units <= 0 then
+				state.Units, state.Value = 0, 0
+			end
+			table.insert(state.Bales, { Id = state.NextId, Value = value, Golden = false })
+			state.NextId += 1
+			pressed += 1
+		end
+	end
+	local every = (Config.CustomerEvery.Min + Config.CustomerEvery.Max) / 2
+	local perCustomer = (Config.CustomerBales.Min + Config.CustomerBales.Max) / 2
+	local wanted = math.floor(seconds / every * perCustomer)
+	local sold, coins = 0, 0
+	while sold < wanted and #state.Bales > 0 do
+		local bale = table.remove(state.Bales, 1) :: Bale
+		coins += Rules.AwardCoins(profile, bale.Value)
+		sold += 1
+	end
+	local tipped = math.min(state.Stock, wanted - sold)
+	if tipped > 0 then
+		local share = state.StockValue * tipped / state.Stock
+		state.Stock -= tipped
+		state.StockValue = if state.Stock > 0 then state.StockValue - share else 0
+		coins += Rules.AwardCoins(profile, share * Config.TipRate)
+	end
+	if pressed == 0 and sold == 0 and coins == 0 then
+		return nil
+	end
+	return { Seconds = seconds, Pressed = pressed, Sold = sold, Coins = coins, Grass = 0 }
 end
 
 return Hay

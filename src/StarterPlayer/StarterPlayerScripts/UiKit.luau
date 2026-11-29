@@ -321,6 +321,16 @@ function UiKit.IsCompact(viewport: Vector2): boolean
 	return viewport.Y < H.CompactHeight
 end
 
+-- Top of the screen's one banner slot (Hud.BannerTop): keeps a banner
+-- there on every screen size. Storage-full and the yard's next step share it.
+function UiKit.BannerSlot(gui: LayerCollector, banner: GuiObject)
+	local function place()
+		banner.Position = UDim2.new(0.5, 0, 0, if UiKit.IsCompact(gui.AbsoluteSize) then H.CompactBannerTop else H.BannerTop)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
+end
+
 -- Width in board pixels: AbsoluteSize without the UIScales above it.
 function UiKit.LocalWidth(object: GuiObject): number
 	local width = object.AbsoluteSize.X
@@ -333,12 +343,15 @@ function UiKit.LocalWidth(object: GuiObject): number
 	return width
 end
 
--- Keeps a UIScale on `target` matched to its ScreenGui's height.
-function UiKit.AutoScale(gui: LayerCollector, target: GuiObject, onChange: ((number) -> ())?): UIScale
+-- Keeps a UIScale on `target` matched to its ScreenGui's height. `touch`:
+-- the target holds buttons, so it never shrinks them under Interface's
+-- MinTarget (44 px, a finger) on phones.
+function UiKit.AutoScale(gui: LayerCollector, target: GuiObject, onChange: ((number) -> ())?, touch: boolean?): UIScale
 	local scale = Instance.new("UIScale")
 	scale.Parent = target
+	local floor = if touch then math.min(1, Interface.MinTarget / H.ButtonHeight) else 0
 	local function fit()
-		scale.Scale = UiKit.HudScale(gui.AbsoluteSize)
+		scale.Scale = math.max(floor, UiKit.HudScale(gui.AbsoluteSize))
 		if onChange then onChange(scale.Scale) end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -405,7 +418,7 @@ function UiKit.Window(gui: LayerCollector, name: string, title: string, icon: st
 	limit.MaxSize = Interface.PanelMaxSize; limit.Parent = panel
 	UiKit.AutoScale(gui, panel, function(scale)
 		panel.Size = UDim2.fromScale(0.94 / scale, 0.92 / scale)
-	end)
+	end, true)
 	local frame = Instance.new("ImageLabel")
 	frame.Name = "Frame"
 	frame.Image = Interface.Images.Window
@@ -429,8 +442,36 @@ function UiKit.Window(gui: LayerCollector, name: string, title: string, icon: st
 	local heading = UiKit.Heading(header, title, 34)
 	heading.Name = "Title"; heading.TextWrapped = false
 	heading.Position = UDim2.fromOffset(H.HeaderIcon + 4, 0)
-	heading.Size = UDim2.new(1, -H.HeaderIcon - 64, 1, 0)
+	heading.Size = UDim2.new(1, -H.HeaderIcon - 64 - H.HeaderBalance, 1, 0)
 	UiKit.FitText(heading, 18, 34)
+	-- Coins and Clovers stay in sight while a menu covers the HUD.
+	local balance = Instance.new("Frame")
+	balance.Name = "Balance"; balance.BackgroundTransparency = 1
+	balance.AnchorPoint = Vector2.new(1, 0.5)
+	balance.Position = UDim2.new(1, -62, 0.5, 0); balance.Size = UDim2.new(0, H.HeaderBalance, 1, 0)
+	balance.Parent = header
+	local values: { [string]: TextLabel } = {}
+	for index, def in { { "Coins", Interface.Images.Coin, T.Coins }, { "Clovers", Interface.Images.Clover, T.Clovers } } do
+		local x = (index - 1) * H.HeaderBalance / 2
+		local icon = UiKit.Icon(balance, def[2], 34)
+		icon.AnchorPoint = Vector2.new(0, 0.5); icon.Position = UDim2.new(0, x, 0.5, 0)
+		local value = UiKit.Heading(balance, "", 20, def[3])
+		value.Name = def[1]; value.TextWrapped = false
+		value.Position = UDim2.fromOffset(x + 38, 0); value.Size = UDim2.new(0, H.HeaderBalance / 2 - 42, 1, 0)
+		UiKit.FitText(value, 11, 20)
+		values[def[1]] = value
+	end
+	task.spawn(function()
+		local Format = require(game:GetService("ReplicatedStorage").Shared.Format)
+		local State = require(script.Parent:WaitForChild("ClientState")) :: any
+		local function show(profile)
+			if not profile then return end
+			values.Coins.Text = Format.Number(profile.Coins)
+			values.Clovers.Text = Format.Number(profile.Clovers)
+		end
+		State.Changed:Connect(show)
+		show(State.Get())
+	end)
 	local close = UiKit.Button(header, "Close", "X", function()
 		panel.Visible = false; GuiService.SelectedObject = nil
 	end, "Close")
@@ -445,7 +486,7 @@ function UiKit.Window(gui: LayerCollector, name: string, title: string, icon: st
 	subtitle.Size = UDim2.new(1, -inset * 2 - 36, 0, 24)
 	local tabs = Instance.new("Frame")
 	tabs.Name = "Tabs"; tabs.BackgroundTransparency = 1
-	tabs.Size = UDim2.new(1, -inset * 2 - 24, 0, 40)
+	tabs.Size = UDim2.new(1, -inset * 2 - 24, 0, H.ButtonHeight)
 	tabs.Parent = panel
 	local tabLayout = Instance.new("UIListLayout")
 	tabLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -511,7 +552,7 @@ end
 function UiKit.Tab(parent: Instance, name: string, order: number, callback: () -> ()): TextButton
 	local tab = UiKit.Button(parent, name, string.upper(name), callback, "Muted")
 	tab.LayoutOrder = order
-	tab.Size = UDim2.fromOffset(150, 40)
+	tab.Size = UDim2.fromOffset(150, H.ButtonHeight)
 	return tab
 end
 

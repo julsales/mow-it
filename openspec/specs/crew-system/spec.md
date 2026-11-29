@@ -36,7 +36,7 @@ Each equipped Crew member SHALL be settable to Follow mode, cutting grass near t
 - **THEN** the stationed Crew member keeps cutting grass around its spot
 
 ### Requirement: Crew work offline
-Stationed and equipped Crew SHALL keep producing while the player is offline, up to an offline cap that starts at zero and grows with automation progress, and the accumulated production SHALL be collectable from the player's land on return.
+Stationed and equipped Crew SHALL keep producing while the player is offline, up to an offline cap that starts at 2 hours and grows with automation progress, and the accumulated production SHALL be collectable from the player's land on return.
 
 #### Scenario: Collecting offline production
 - **WHEN** a player returns after being offline with Crew stationed on their land

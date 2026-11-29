@@ -51,14 +51,14 @@ do
 	-- Phones: keep the widget inside narrow screens.
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
-	-- Big screens: top center. Phones: bottom center, the top row holds
-	-- Coins/Clovers/storage there.
+	-- Top center. On phones it sits under the Coins/Clovers/storage row
+	-- (Resources.client), clear of the character in the middle.
 	local function fit()
-		scale.Scale = math.clamp(gui.AbsoluteSize.X / 560, 0.7, 1)
 		local compact = UiKit.IsCompact(gui.AbsoluteSize)
-		holder.AnchorPoint = Vector2.new(0.5, if compact then 1 else 0)
-		-- On phones it rides above Roblox's tool hotbar.
-		holder.Position = if compact then UDim2.new(0.5, 0, 1, -H.CoreHotbarHeight) else UDim2.new(0.5, 0, 0, 12)
+		local hud = UiKit.HudScale(gui.AbsoluteSize)
+		scale.Scale = if compact then hud else math.clamp(gui.AbsoluteSize.X / 560, 0.7, 1)
+		holder.AnchorPoint = Vector2.new(0.5, 0)
+		holder.Position = UDim2.new(0.5, 0, 0, if compact then math.ceil((H.Pill.Y + 8) * hud) + 2 else 12)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()

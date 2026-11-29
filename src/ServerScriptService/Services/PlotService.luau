@@ -48,7 +48,7 @@ function PlotService.CutNear(player: Player, position: Vector3, radius: number):
 		local seed = Seeds.ById[plot.SeedId]
 		if seed and center and os.time() >= plot.ReadyAt and (center - position).Magnitude <= radius + Tuning.PlotRadius then
 			local remaining = plot.Remaining or math.floor(Tuning.PlotYield * seed.YieldMultiplier)
-			local stored = GrassBag.Add(profile, "golden", remaining)
+			local stored = GrassBag.Add(profile, "golden", remaining, Zones.ById[plot.ZoneId].GrassValue)
 			gained += stored
 			plot.Remaining = remaining - stored
 			if plot.Remaining <= 0 then profile.Plots[key] = nil end

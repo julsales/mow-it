@@ -151,17 +151,23 @@ navigation.Name = "Navigation"; navigation.BackgroundTransparency = 1
 navigation.Size = UDim2.fromOffset(H.Edge + 4 + 2 * H.Tile + H.TileGap, H.RailTop + 2 * H.Tile + H.TileGap)
 navigation.Parent = gui
 Ui.AutoScale(gui, navigation)
-local questAlert: ImageLabel
+-- The red "!" on a tile: there is something to do on that page.
+local ALERTS: { [string]: () -> boolean } = {
+	Jobs = function() return QuestClient.Available() end,
+	Rewards = function() return RewardsPanel.HasNews(profile) end,
+}
+local alerts: { [string]: ImageLabel } = {}
 for index, def in Interface.Navigation do
 	local tile = Ui.NavTile(navigation, def, function()
 		openPage(def.Page)
 		GuiService.SelectedObject = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then window.Close else nil
 	end)
 	tile.LayoutOrder = index
-	if def.Page == "Jobs" then
-		questAlert = Ui.AlertBadge(tile)
-		questAlert.AnchorPoint = Vector2.new(1, 0)
-		questAlert.Position = UDim2.new(1, -2, 0, -10)
+	if ALERTS[def.Page] then
+		local alert = Ui.AlertBadge(tile)
+		alert.AnchorPoint = Vector2.new(1, 0)
+		alert.Position = UDim2.new(1, -2, 0, -10)
+		alerts[def.Page] = alert
 	end
 end
 
@@ -177,7 +183,16 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeTiles)
 placeTiles()
 
 local dirty = false
-State.Changed:Connect(function(data) profile = data; table.clear(pending); dirty = true end);
+-- On join, Rewards opens by itself when a gift or a welcome-back report is
+-- waiting (not for brand-new players: their first job is the lawn).
+local greeted = false
+local function greet()
+	if greeted or not profile then return end
+	greeted = true
+	if profile.LifetimeGrass > 0 and RewardsPanel.HasNews(profile) and not Ui.MenuOpen then openPage("Rewards") end
+end
+State.Changed:Connect(function(data) profile = data; table.clear(pending); dirty = true; greet() end);
+task.defer(greet)
 (remotes.FranchiseOffer :: RemoteEvent).OnClientEvent:Connect(function(points) offer = points; openPage("Franchise") end)
 task.spawn(function()
 	local lastEpoch = -1
@@ -186,8 +201,8 @@ task.spawn(function()
 		if epoch ~= lastEpoch and page == "Market" then dirty = true end
 		lastEpoch = epoch
 		if dirty then dirty = false; render() end
-		if panel.Visible and page == "Jobs" then Journal.UpdateTimers(list) end
-		questAlert.Visible = profile ~= nil and QuestClient.Available()
+		if panel.Visible and page == "Jobs" and Journal.UpdateTimers(list) then dirty = true end
+		for name, alert in alerts do alert.Visible = profile ~= nil and ALERTS[name]() end
 		task.wait(1)
 	end
 end)
@@ -201,6 +216,6 @@ QuestClient.Offered:Connect(function(id)
 		end
 	end)
 end)
-for _, attribute in { "ContractId", "ContractProgress", "ContractTarget" } do
-	workspace:GetAttributeChangedSignal(attribute):Connect(function() dirty = true end)
+for _, attribute in { "ContractId", "ContractProgress", "ContractTarget", "ContractReadyAt" } do
+	player:GetAttributeChangedSignal(attribute):Connect(function() dirty = true end)
 end

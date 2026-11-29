@@ -1,7 +1,8 @@
 --!strict
--- Daily Rewards page (board 3): gift header, a week of day tiles (today in
--- green), today's Coins/Clovers with the collect button, then the crew's
--- offline harvest card.
+-- Daily Rewards page (board 3): the "welcome back" card when the yard or
+-- the Crew worked while the player was away, the gift header, a week of
+-- day tiles (today in green), today's Coins/Clovers with the collect
+-- button, then the crew's offline harvest card.
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Tuning = require(Shared.Config.Progression)
 local Interface = require(Shared.Config.Interface)
@@ -31,8 +32,42 @@ local function amount(parent: Instance, image: string, value: string, color: Col
 	return item
 end
 
+-- "2h 15m" for the away card.
+local function duration(seconds: number): string
+	local hours, minutes = seconds // 3600, seconds % 3600 // 60
+	return if hours > 0 then ("%dh %02dm"):format(hours, minutes) else ("%dm"):format(math.max(1, minutes))
+end
+
+-- True when the page has something to collect or read (the tile's "!",
+-- and the reason it opens by itself on join).
+function Rewards.HasNews(profile): boolean
+	return (Rules.DailyStatus(profile, os.time())) or profile.OfflineGrass > 0 or (profile.AwayReport and true or false)
+end
+
+local function away(parent: Instance, report, send)
+	local card = Ui.Surface(parent, T.TileActive, T.TileActiveStroke, 14)
+	card.Name = "WelcomeBack"; card.LayoutOrder = 0
+	card.Size = UDim2.new(1, -4, 0, 150)
+	local icon = Ui.Icon(card, Images.Coins, 96)
+	icon.AnchorPoint = Vector2.new(0, 0.5); icon.Position = UDim2.new(0, 14, 0.5, 0)
+	local title = Ui.Heading(card, "Welcome back! You were away " .. duration(report.Seconds) .. ".", 23)
+	title.Position = UDim2.fromOffset(126, 14); title.Size = UDim2.new(1, -140, 0, 30)
+	Ui.FitText(title, 15, 23)
+	local lines = {}
+	if report.Sold > 0 then table.insert(lines, ("Customers bought %d bales: +%s Coins."):format(report.Sold, Format.Number(report.Coins)))
+	elseif report.Coins > 0 then table.insert(lines, ("Customers tipped +%s Coins at your silo."):format(Format.Number(report.Coins))) end
+	if report.Pressed > 0 then table.insert(lines, ("Your baler pressed %d bales."):format(report.Pressed)) end
+	if report.Grass > 0 then table.insert(lines, ("Your Crew gathered %s grass. Collect it below."):format(Format.Number(report.Grass))) end
+	local detail = Ui.Text(card, table.concat(lines, "\n"), 16)
+	detail.TextYAlignment = Enum.TextYAlignment.Top
+	detail.Position = UDim2.fromOffset(126, 48); detail.Size = UDim2.new(1, -140, 0, 52)
+	local ok = Ui.Button(card, "DismissAway", "NICE!", function() send("DismissAway") end, "Green")
+	ok.AnchorPoint = Vector2.new(1, 1); ok.Position = UDim2.new(1, -14, 1, -12); ok.Size = UDim2.fromOffset(140, 44)
+end
+
 function Rewards.Render(parent: Instance, profile, send)
 	local ready, day, nextAt = Rules.DailyStatus(profile, os.time())
+	if profile.AwayReport then away(parent, profile.AwayReport, send) end
 
 	local hero = block(parent, "DailyHarvest", 1, 104)
 	local gift = Ui.Icon(hero, Images.Rewards, 100)

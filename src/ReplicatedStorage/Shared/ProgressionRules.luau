@@ -13,9 +13,26 @@ function Rules.Defaults()
 		Clovers = 0, RunCoins = 0, LifetimeCoins = 0, SellCount = 0, Fuel = Tuning.FuelCapacity, Franchises = 0,
 		FranchisePoints = 0, FranchiseRanks = {}, Crew = {}, EquippedCrew = {},
 		NextCrewId = 1, MarketEpoch = -1, MarketBought = {}, Plots = {},
-		LastSeen = 0, OfflineGrass = 0, DailyClaimAt = 0, DailyStreak = 0,
-		TutorialStep = 1, KnownQuestContacts = {},
+		LastSeen = 0, OfflineGrass = 0, OfflineWorth = 0, DailyClaimAt = 0, DailyStreak = 0,
+		TutorialStep = 1, KnownQuestContacts = {}, JobsCompleted = 0,
+		-- What the yard and Crew did while the player was away (Hay.AwayReport),
+		-- shown once in Rewards; false when there is nothing to show.
+		AwayReport = false,
 	}
+end
+
+-- The tutorial step the player is on, or nil once it is done.
+function Rules.TutorialStep(profile)
+	return Tuning.Tutorial[profile.TutorialStep]
+end
+
+-- How far the player is through a tutorial step: (have, need).
+function Rules.TutorialProgress(profile, step): (number, number)
+	if step.Stat then
+		return math.min(profile[step.Stat] or 0, step.Target), step.Target
+	end
+	local set = profile[step.Field]
+	return if type(set) == "table" and set[step.Key] then 1 else 0, 1
 end
 
 function Rules.CrewSlots(profile): number
@@ -26,10 +43,15 @@ function Rules.CrewSlots(profile): number
 	return slots
 end
 
+-- Daily gift by calendar day (UTC): one per day, the streak goes on when
+-- yesterday's was collected. Returns (ready, day of the streak, unix time
+-- the next gift unlocks).
 function Rules.DailyStatus(profile, time: number): (boolean, number, number)
-	local ready = time - profile.DailyClaimAt >= Tuning.DailySeconds
-	local nextDay = if time - profile.DailyClaimAt < Tuning.DailySeconds * 2 then profile.DailyStreak % #Tuning.DailyCoins + 1 else 1
-	return ready, if ready then nextDay else math.max(1, profile.DailyStreak), profile.DailyClaimAt + Tuning.DailySeconds
+	local today = time // Tuning.DailySeconds
+	local claimed = profile.DailyClaimAt // Tuning.DailySeconds
+	local ready = today > claimed
+	local nextDay = if today - claimed == 1 then profile.DailyStreak % #Tuning.DailyCoins + 1 else 1
+	return ready, if ready then nextDay else math.max(1, profile.DailyStreak), (claimed + 1) * Tuning.DailySeconds
 end
 
 function Rules.CrewDef(id: string)
@@ -107,6 +129,7 @@ function Rules.Franchise(profile): boolean
 	profile.Coins = GameConfig.StartingCoins
 	profile.RunCoins = 0
 	profile.GrassByVariant = {}
+	profile.GrassWorth = 0
 	profile.EquippedToolId = GameConfig.StartingToolId
 	profile.OwnedToolIds = { [GameConfig.StartingToolId] = true }
 	profile.EquippedBackpackId = GameConfig.StartingBackpackId
@@ -141,21 +164,26 @@ end
 function Rules.OfflineHours(profile): number
 	local automation = 0
 	for _, id in { "gardener_helper", "mower_drone", "robot_crew" } do automation += profile.BuffStacks[id] or 0 end
-	return math.min(Tuning.MaxOfflineHours, automation * Tuning.OfflineHoursPerAutomation + (profile.FranchiseRanks.offline_cap or 0) * Tuning.OfflineHoursPerRank)
+	return math.min(Tuning.MaxOfflineHours, Tuning.BaseOfflineHours + automation * Tuning.OfflineHoursPerAutomation + (profile.FranchiseRanks.offline_cap or 0) * Tuning.OfflineHoursPerRank)
 end
 
-function Rules.AccrueOffline(profile, now: number)
-	if profile.LastSeen <= 0 then return end
+-- Stationed Crew's offline harvest. Returns the grass gathered.
+function Rules.AccrueOffline(profile, now: number): number
+	if profile.LastSeen <= 0 then return 0 end
 	local minutes = math.clamp(now - profile.LastSeen, 0, Rules.OfflineHours(profile) * 3600) / 60
-	local amount = 0
+	local amount, worth = 0, 0
 	for _, uid in profile.EquippedCrew do
 		local entry = profile.Crew[uid]
 		local def = entry and Rules.CrewDef(entry.Id)
 		if def and entry.Mode == "Station" and profile.UnlockedZoneIds[entry.ZoneId] then
-			amount += def.OfflineRate * Tuning.EvolutionPower ^ entry.Evolution * minutes
+			local grass = def.OfflineRate * Tuning.EvolutionPower ^ entry.Evolution * minutes
+			amount += grass
+			worth += grass * Zones.ById[entry.ZoneId].GrassValue
 		end
 	end
 	profile.OfflineGrass += math.floor(amount)
+	profile.OfflineWorth += if amount > 0 then worth * math.floor(amount) / amount else 0
+	return math.floor(amount)
 end
 
 -- Every server uses the same epoch and deterministic seed, independent of mowing RNG.

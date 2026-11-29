@@ -46,7 +46,7 @@ return {
 	-- HUD menu tiles, top-left 2x2. Tint multiplies the silver button-base.
 	Navigation = {
 		{ Page = "Crew", Label = "CREW", Icon = "Crew", Tint = hex("238DE8") },
-		{ Page = "Shop", Label = "SHOP", Icon = "Passes", Tint = hex("FFB721") },
+		{ Page = "Shop", Label = "PASSES", Icon = "Passes", Tint = hex("FFB721") },
 		{ Page = "Jobs", Label = "QUESTS", Icon = "Quests", Tint = hex("9A4DE5") },
 		{ Page = "Rewards", Label = "REWARDS", Icon = "Rewards", Tint = hex("DC46B6") },
 	},
@@ -66,7 +66,9 @@ return {
 		Storage = Vector2.new(222, 54), StorageIcon = 64, StorageText = 26,
 		Tracker = Vector2.new(272, 218), TrackerTop = 296, TrackerHeader = 55,
 		Badge = Vector2.new(30, 52),
-		WindowInset = 16, HeaderHeight = 68, HeaderIcon = 90, ButtonHeight = 44,
+		WindowInset = 16, HeaderHeight = 68, HeaderIcon = 90, ButtonHeight = 44, HeaderBalance = 250,
+		-- The one banner slot (storage full / the yard's next step) under the level bar.
+		BannerTop = 132, CompactBannerTop = 140, CompactNotifyTop = 96,
 		RewardTile = Vector2.new(92, 142),
 		-- Classic Roblox hotbar/backpack look (ClassicBackpack), a little bluer.
 		CoreHotbarHeight = 80,

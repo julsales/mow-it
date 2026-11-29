@@ -5,10 +5,16 @@ local function signal()
 	function signal:Fire(...) for _, callback in self.listeners do callback(...) end end
 	return signal
 end
-local player = { UserId = 1, DisplayName = "Host" }
-local guest = { UserId = 2, DisplayName = "Guest" }
+local function actor(id, name)
+	local a = { UserId = id, DisplayName = name, attributes = {} }
+	function a:SetAttribute(key, value) self.attributes[key] = value end
+	function a:GetAttribute(key) return self.attributes[key] end
+	return a
+end
+local player = actor(1, "Host")
+local guest = actor(2, "Guest")
 local actors = { player, guest }
-local Players = { PlayerRemoving = signal() }
+local Players = { PlayerRemoving = signal(), PlayerAdded = signal() }
 function Players:GetPlayers() return actors end
 local PlayersFolder = Players
 player.Parent = PlayersFolder; guest.Parent = PlayersFolder

@@ -27,6 +27,7 @@ return {
 		Mythic = { Price = 2500, Chance = 0.005, Stock = 1 },
 	},
 	CloversPerGrass = 0.01,
+	BaseOfflineHours = 2, -- stationed Crew work this long offline from the start
 	OfflineHoursPerAutomation = 1,
 	MaxOfflineHours = 12,
 	OfflineHoursPerRank = 2,
@@ -37,14 +38,19 @@ return {
 	PlotRadius = 8,
 	PlotYield = 20,
 	SeedPricePerZone = 25,
-	DailySeconds = 86400,
+	DailySeconds = 86400, -- one calendar day (UTC): the daily gift resets at midnight UTC
 	DailyCoins = { 50, 100, 200, 350, 500, 750, 1000 },
 	DailyClovers = { 5, 10, 15, 20, 30, 40, 60 },
+	-- First-session objectives, shown one at a time in the quest card
+	-- (QuestTracker). A step is done when profile[Stat] reaches Target, or
+	-- when profile[Field][Key] is set. Contact = the card offers the route
+	-- to the first neighbor (Farmer Joe) for this step.
 	Tutorial = {
-		{ Id = "cut", Text = "Cut 10 grass. Click or tap the lawn, or press the controller trigger.", Target = 10, Coins = 20, Clovers = 2 },
-		{ Id = "sell", Text = "Load your grass into the Baler at your base, then click a bale to sell it.", Target = 1, Coins = 20, Clovers = 3 },
-		{ Id = "tool", Text = "Visit the equipment stall and buy Safety Scissors.", Target = 1, Coins = 50, Clovers = 5 },
-		{ Id = "expansion", Text = "Reach Company Level 2, then buy the Backyard gate.", Target = 1, Coins = 150, Clovers = 10 },
+		{ Id = "cut", Title = "Cut your lawn", Text = "Click or tap the grass by your base. Hold to keep cutting.", Stat = "LifetimeGrass", Target = 10, Coins = 20, Clovers = 2 },
+		{ Id = "sell", Title = "Sell your first bale", Text = "Step onto the baler's glowing deck, then click a bale to sell it.", Stat = "SellCount", Target = 1, Coins = 20, Clovers = 3 },
+		{ Id = "bag", Title = "Carry more grass", Text = "Buy the Plastic Bag at the tool stand on the center island.", Field = "OwnedBackpackIds", Key = "plastic_bag", Coins = 50, Clovers = 5 },
+		{ Id = "job", Title = "Help Farmer Joe", Text = "Talk to Farmer Joe and finish his mowing job.", Stat = "JobsCompleted", Target = 1, Contact = true, Coins = 50, Clovers = 5 },
+		{ Id = "expansion", Title = "Open the Backyard", Text = "Reach Company Level 2, then unlock the Backyard gate.", Field = "UnlockedZoneIds", Key = "backyard", Coins = 150, Clovers = 10 },
 	},
 	PlotRailHeight = 1.6,
 	PlotSize = 3.2,

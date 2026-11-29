@@ -163,7 +163,7 @@ local hintGui = Ui.LocalGui("HayHint", 5)
 hintGui.Enabled = false
 local hintFrame = Ui.Surface(hintGui, Ui.Theme.TrackerHeader, Ui.Theme.TrackerStroke, 14, 2)
 hintFrame.AnchorPoint = Vector2.new(0.5, 0)
-hintFrame.Position = UDim2.new(0.5, 0, 0, 132)
+Ui.BannerSlot(hintGui, hintFrame)
 hintFrame.Size = UDim2.fromOffset(0, 42)
 hintFrame.AutomaticSize = Enum.AutomaticSize.X
 local hintText = Ui.Heading(hintFrame, "", 20, Ui.Theme.Text)

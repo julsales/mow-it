@@ -26,6 +26,7 @@ local function defaults(): Profile
 	local data = Rules.Defaults()
 	data.Coins = GameConfig.StartingCoins
 	data.GrassByVariant = {}
+	data.GrassWorth = 0
 	data.LifetimeGrass = 0
 	data.EquippedToolId = GameConfig.StartingToolId
 	data.OwnedToolIds = { [GameConfig.StartingToolId] = true }
@@ -48,8 +49,24 @@ local function reconcile(saved): Profile
 		if saved.GrassByVariant == nil and type(saved.Grass) == "number" and saved.Grass > 0 then
 			data.GrassByVariant.normal = saved.Grass
 		end
+		-- Saved before loads kept their worth: GrassBag prices them as Front Yard grass.
+		if saved.GrassWorth == nil then data.GrassWorth = nil end
 	end
 	return data
+end
+
+-- What happened while the player was away (since profile.LastSeen):
+-- stationed Crew gathered grass, the hay yard kept pressing and selling.
+-- The summary waits in profile.AwayReport for the welcome card (Rewards).
+function ProfileService.WelcomeBack(data: Profile, now: number)
+	if data.LastSeen <= 0 then return end
+	local grass = Rules.AccrueOffline(data, now)
+	local report: any = Hay.AccrueOffline(data, now - data.LastSeen)
+	if grass > 0 then
+		report = report or { Seconds = math.min(now - data.LastSeen, Rules.OfflineHours(data) * 3600), Pressed = 0, Sold = 0, Coins = 0 }
+		report.Grass = grass
+	end
+	data.AwayReport = report or false
 end
 
 function ProfileService.OnChanged(callback) table.insert(callbacks, callback) end
@@ -122,7 +139,7 @@ function ProfileService.Load(player: Player): Profile?
 		player:Kick("Your progress is unavailable or open in another server. Please rejoin in a moment.")
 		return nil
 	end
-	Rules.AccrueOffline(data, os.time())
+	ProfileService.WelcomeBack(data, os.time())
 	data.LastSeen = os.time()
 	profiles[player] = data
 	if player.Parent ~= Players then ProfileService.Save(player, true); return nil end

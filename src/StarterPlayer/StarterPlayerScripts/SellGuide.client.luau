@@ -36,7 +36,7 @@ gui.Parent = playerGui
 
 local banner = Instance.new("TextLabel")
 banner.AnchorPoint = Vector2.new(0.5, 0)
-banner.Position = UDim2.new(0.5, 0, 0, 70)
+Ui.BannerSlot(gui, banner)
 banner.Size = UDim2.fromOffset(340, 56)
 banner.BackgroundColor3 = Color3.fromRGB(200, 60, 40)
 banner.TextColor3 = Color3.new(1, 1, 1)
@@ -84,13 +84,22 @@ local function nearestPad(from: Vector3): BasePart?
 	return best
 end
 
+-- One banner at a time: at the yard its own hint (HayYard.client, "Step
+-- onto the baler's glowing deck") says the same thing better.
+local function yardHintShown(): boolean
+	local hint = playerGui:FindFirstChild("HayHint")
+	return hint ~= nil and (hint :: ScreenGui).Enabled
+end
 local active = false
+local function show()
+	gui.Enabled = active and not Ui.MenuOpen and not yardHintShown()
+end
 local function setActive(on: boolean)
 	active = on
-	gui.Enabled = on and not Ui.MenuOpen
+	show()
 	if not on then Guide.Clear("Sell") end
 end
-Ui.MenuChanged:Connect(function(open) gui.Enabled = active and not open end)
+Ui.MenuChanged:Connect(show)
 
 ClientState.Changed:Connect(function(profile)
 	setActive(GrassBag.IsFull(profile))
@@ -107,6 +116,7 @@ RunService.Heartbeat:Connect(function()
 		return
 	end
 	nextAim = now + 0.25
+	show()
 	local profile = ClientState.Get()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?

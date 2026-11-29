@@ -29,7 +29,7 @@ local function reward(parent: Instance, image: string, value: string, color: Col
 end
 
 local function timeLeft(seconds: number): string
-	return if seconds > 0 then string.format("%d:%02d left", seconds // 60, seconds % 60) else "Late · reduced reward"
+	return if seconds > 0 then Client.Clock(seconds) .. " left" else "Late · reduced reward"
 end
 
 function Journal.Render(parent: Instance, profile, send, leave)
@@ -41,7 +41,9 @@ function Journal.Render(parent: Instance, profile, send, leave)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.CellPadding = UDim2.fromOffset(16, 16)
 	layout.Parent = grid
-	local active = workspace:GetAttribute("ContractId") or ""
+	local job = Client.Job()
+	local active = job.Id
+	local rest = Client.Cooldown()
 	local count = 0
 	for index, contact in Config.List do
 		if not Client.Eligible(contact.Id) then continue end
@@ -57,38 +59,41 @@ function Journal.Render(parent: Instance, profile, send, leave)
 		local title = Ui.Heading(card, if running then def.DisplayName elseif known then contact.NpcName else "Meet " .. contact.NpcName, 21)
 		title.Position = UDim2.fromOffset(88, 22); title.Size = UDim2.new(1, -136, 0, 36)
 		Ui.FitText(title, 14, 21)
-		if not running and active == "" then
+		if not running and active == "" and rest == 0 then
 			local alert = Ui.AlertBadge(card)
 			alert.AnchorPoint = Vector2.new(1, 0); alert.Position = UDim2.new(1, -18, 0, 6)
 		end
 		local goal = "Mow " .. Format.Number(def.GrassTarget) .. " grass in " .. zone .. "."
 		if running then
 			line(card, goal, 84)
-			local progress = workspace:GetAttribute("ContractProgress") or 0
-			local target = workspace:GetAttribute("ContractTarget") or def.GrassTarget
+			local target = if job.Target > 0 then job.Target else def.GrassTarget
 			local bar = Ui.ProgressBar(card, UDim2.new(1, -40, 0, 18))
-			bar.Frame.Position = UDim2.fromOffset(20, 120); bar.Set(progress / math.max(1, target), false)
-			line(card, Format.Number(progress) .. " / " .. Format.Number(target) .. " grass", 150, 19)
+			bar.Frame.Position = UDim2.fromOffset(20, 120); bar.Set(job.Progress / math.max(1, target), false)
+			line(card, Format.Number(job.Progress) .. " / " .. Format.Number(target) .. " grass", 150, 19)
 			local timer = line(card, "", 182, 17)
-			timer:SetAttribute("CountdownEndsAt", workspace:GetAttribute("ContractEndsAt") or 0)
-			timer.Text = timeLeft(math.ceil((workspace:GetAttribute("ContractEndsAt") or 0) - workspace:GetServerTimeNow()))
+			timer:SetAttribute("CountdownEndsAt", job.EndsAt)
+			timer.Text = timeLeft(math.ceil(job.EndsAt - workspace:GetServerTimeNow()))
 		elseif known then
-			line(card, def.DisplayName, 78)
+			-- Name and deadline on one line, so nothing sits under the button.
+			line(card, def.DisplayName .. " · " .. math.ceil(def.DeadlineSeconds / 60) .. " min", 78, 16, T.TextMuted)
 			line(card, goal, 102)
-			reward(card, Images.Coin, Format.Number(def.Coins), T.Coins, 20)
+			reward(card, Images.Coin, Format.Number(Contracts.Coins(def)), T.Coins, 20)
 			reward(card, Images.Clover, Format.Number(def.Clovers), T.Clovers, 170)
-			line(card, math.ceil(def.DeadlineSeconds / 60) .. " minutes · party job", 196, 15, T.TextMuted)
 		else
 			line(card, "Follow the trail to " .. contact.NpcName .. " in " .. zone .. ".", 84)
 			line(card, "Talk to your neighbor to discover their local job.", 136, 16, T.TextMuted)
 		end
-		local accepting = known and not running and active == "" and Client.Near(contact.Id)
+		local accepting = known and not running and active == "" and rest == 0 and Client.Near(contact.Id)
 		local action = Ui.Button(card, if accepting then "Accept" else "Talk", if accepting then "ACCEPT JOB" else "SHOW ROUTE", function()
 			if accepting then send("Contract", contact.Id); Client.Clear(); leave()
 			else Client.Focus(contact.Id); leave() end
 		end, "Blue")
 		action.AnchorPoint = Vector2.new(0, 1)
 		action.Position = UDim2.new(0, 20, 1, -18); action.Size = UDim2.new(1, -40, 0, 48)
+		if known and not running and rest > 0 then
+			Ui.Paint(action, "Disabled", "NEXT JOB IN " .. Client.Clock(rest))
+			action:SetAttribute("CooldownEndsAt", job.ReadyAt)
+		end
 		if running then
 			-- The running job keeps its green "In progress" state; the host
 			-- can still drop it from the small button beside it.
@@ -117,13 +122,22 @@ function Journal.Render(parent: Instance, profile, send, leave)
 	end
 end
 
-function Journal.UpdateTimers(parent: Instance)
+-- Ticks the countdowns. Returns true once a neighbor's rest is over, so
+-- the page is drawn again with ACCEPT JOB.
+function Journal.UpdateTimers(parent: Instance): boolean
+	local expired = false
 	for _, child in parent:GetDescendants() do
 		local deadline = child:GetAttribute("CountdownEndsAt")
+		local ready = child:GetAttribute("CooldownEndsAt")
 		if child:IsA("TextLabel") and type(deadline) == "number" then
 			child.Text = timeLeft(math.ceil(deadline - workspace:GetServerTimeNow()))
+		elseif child:IsA("TextButton") and type(ready) == "number" then
+			local left = math.ceil(ready - workspace:GetServerTimeNow())
+			expired = expired or left <= 0
+			child.Text = "NEXT JOB IN " .. Client.Clock(math.max(0, left))
 		end
 	end
+	return expired
 end
 
 return Journal
