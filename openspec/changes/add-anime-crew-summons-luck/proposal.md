@@ -18,7 +18,7 @@ Golden/Rainbow multipliers, Golden grass patches and Golden/Rainbow tool
 finishes. This change connects them.
 
 Research and sources: the published report
-"Mow It anime summons" (Claude artifact, linked from the project thread).
+"Mow It anime summons": https://claude.ai/artifact/9CrdHhcSvNK1PQRnuyg5ZR
 
 ## What Changes
 
