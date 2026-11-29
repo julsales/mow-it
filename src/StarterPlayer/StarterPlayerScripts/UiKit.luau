@@ -310,24 +310,50 @@ function UiKit.NavTile(parent: Instance, def, callback: () -> ()): TextButton
 	return tile
 end
 
--- 3D thumbnail of a tool (ToolModels). Only a fallback now: tools show
--- their drawn icon (ToolIcon); 3D previews are for Crew heroes.
-function UiKit.ToolPreview(parent: Instance, toolId: string): ViewportFrame
-	local ToolModels = require(game:GetService("ReplicatedStorage").Shared.ToolModels)
+-- Light rays behind a hatched hero (Crew art, CrewImages.Rays).
+function UiKit.Rays(parent: Instance, transparency: number): ImageLabel
+	local rays = UiKit.Icon(parent, Interface.Images.Rays, 0)
+	rays.Name = "Rays"
+	rays.ImageTransparency = transparency
+	rays.ScaleType = Enum.ScaleType.Crop
+	return rays
+end
+
+-- 3D thumbnail of any model, framed on its longest side from `direction`
+-- (heroes, eggs, tool fallback). Returns the frame and its camera.
+function UiKit.ModelPreview(parent: Instance, model: Model, direction: Vector3?, distance: number?): (ViewportFrame, Camera)
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Preview"; view.BackgroundTransparency = 1
 	view.Ambient = Color3.fromRGB(200, 200, 200); view.LightDirection = Vector3.new(-1, -1, -1)
 	view.Parent = parent
-	local model = ToolModels.Build(toolId)
 	model.Parent = view
 	local camera = Instance.new("Camera")
 	local cf, size = model:GetBoundingBox()
 	local radius = math.max(size.X, size.Y, size.Z) / 2
 	camera.FieldOfView = 40
-	camera.CFrame = CFrame.lookAt(cf.Position + Vector3.new(1, 0.7, 1).Unit * radius * 2.7, cf.Position)
+	camera.CFrame = CFrame.lookAt(cf.Position + (direction or Vector3.new(1, 0.7, 1)).Unit * radius * (distance or 2.7), cf.Position)
 	camera.Parent = view
 	view.CurrentCamera = camera
-	return view
+	return view, camera
+end
+
+-- 3D thumbnail of a tool (ToolModels). Only a fallback now: tools show
+-- their drawn icon (ToolIcon); 3D previews are for Crew heroes.
+function UiKit.ToolPreview(parent: Instance, toolId: string): ViewportFrame
+	local ToolModels = require(game:GetService("ReplicatedStorage").Shared.ToolModels)
+	return (UiKit.ModelPreview(parent, ToolModels.Build(toolId)))
+end
+
+-- 3D portrait of a hero (HeroModels), from the front.
+function UiKit.HeroPreview(parent: Instance, heroId: string, shiny: boolean?): ViewportFrame
+	local HeroModels = require(game:GetService("ReplicatedStorage").Shared.HeroModels)
+	local model = HeroModels.Get(heroId, shiny) :: Model
+	return (UiKit.ModelPreview(parent, model, Vector3.new(0.35, 0.25, -1), 2.2))
+end
+
+-- Color of a rarity (Common .. Secret).
+function UiKit.RarityColor(rarity: string): Color3
+	return Interface.Backpack.Rarity[rarity] or T.TextMuted
 end
 
 -- A tool's drawn 2D icon (Images.Tools). Falls back to the 3D preview

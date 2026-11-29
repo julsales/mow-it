@@ -13,5 +13,7 @@ return {
 	Coins = { 1_000, 1_000_000, 1_000_000_000, 1_000_000_000_000 }, -- the coin buttons
 	Xp = 100_000, -- per "+XP" press
 	FastWalkSpeed = 48,
+	Clovers = 5_000, -- per "+CLOVERS" press (summon testing)
+	Shards = 1_000,
 	AwayHours = 4, -- "SIMULATE 4H AWAY" pretends the player left this long ago
 }

@@ -73,7 +73,8 @@ local function buyTool(player: Player, toolId: string)
 	if profile.OwnedToolIds[toolId] then
 		profile.EquippedToolId = toolId -- re-buying an owned tool just equips it
 	else
-		if not canAffordAndUnlocked(player, profile, def.Price, def.RequiredZone) then
+		-- Signature Gear is forged (ForgeService), never bought.
+		if def.Signature or not canAffordAndUnlocked(player, profile, def.Price, def.RequiredZone) then
 			return
 		end
 		profile.Coins -= def.Price

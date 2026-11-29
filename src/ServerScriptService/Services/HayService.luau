@@ -27,6 +27,9 @@ local Hay = require(Shared.Hay)
 local Rules = require(Shared.ProgressionRules)
 
 local ProfileService = require(script.Parent.ProfileService)
+local Boosts = require(script.Parent.BoostService)
+local Luck = require(Shared.Config.Luck)
+local Odds = require(Shared.Odds)
 local LevelService = require(script.Parent.LevelService)
 local Yard = require(script.Parent.Map.HayYard)
 local Bases = require(Shared.Bases)
@@ -100,7 +103,7 @@ local function press(player: Player, profile: any, now: number)
 		if state.Units <= 0 then
 			state.Units, state.Value = 0, 0
 		end
-		local golden = rng:NextNumber() < Config.GoldenChance
+		local golden = rng:NextNumber() < Odds.Chance(Config.GoldenChance, Boosts.Luck(player), Luck.Rolls.GoldenBale)
 		if golden then
 			value *= Config.GoldenMultiplier
 		end

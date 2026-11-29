@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ToolModels = require(ReplicatedStorage:WaitForChild("Shared").ToolModels)
+local SignatureGear = require(game:GetService("ReplicatedStorage").Shared.Config.SignatureGear)
 local ProfileService = require(script.Parent.ProfileService)
 
 local ToolVisualService = {}
@@ -79,7 +80,7 @@ local function fitFor(character: Model, humanoid: Humanoid, hrp: BasePart): Tool
 	}
 end
 
-local function attach(character: Model, toolId: string)
+local function attach(character: Model, toolId: string, finish: string?)
 	clearTool(character)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local hrp = character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -88,6 +89,7 @@ local function attach(character: Model, toolId: string)
 	end
 
 	local model = ToolModels.Build(toolId, fitFor(character, humanoid, hrp))
+	if finish then ToolModels.ApplyFinish(model, finish) end
 	local root = model.PrimaryPart :: BasePart
 	local kind = model:GetAttribute("Kind") :: string
 	local isR6 = humanoid.RigType == Enum.HumanoidRigType.R6
@@ -154,11 +156,14 @@ local function refresh(player: Player)
 		clearTool(character)
 		return
 	end
-	if shownToolId[player] == profile.EquippedToolId and character:FindFirstChild("ToolModel") then
+	-- Signature Gear shows its awakening finish (Config/SignatureGear Awaken).
+	local finish = SignatureGear.Finish(profile, profile.EquippedToolId)
+	local shown = profile.EquippedToolId .. (finish or "")
+	if shownToolId[player] == shown and character:FindFirstChild("ToolModel") then
 		return
 	end
-	shownToolId[player] = profile.EquippedToolId
-	attach(character, profile.EquippedToolId)
+	shownToolId[player] = shown
+	attach(character, profile.EquippedToolId, finish)
 end
 
 local function onCharacter(player: Player, character: Model)

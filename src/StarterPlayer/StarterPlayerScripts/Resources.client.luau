@@ -9,6 +9,7 @@ local Weather = require(Shared.Config.Weather)
 local CompanyLevel = require(Shared.Config.CompanyLevel)
 local GrassBag = require(Shared.GrassBag)
 local Format = require(Shared.Format)
+local LuckRules = require(Shared.LuckRules)
 local State = require(script.Parent:WaitForChild("ClientState"))
 local Ui = require(script.Parent:WaitForChild("UiKit"))
 local H, T, Images = Ui.Hud, Ui.Theme, Ui.Images
@@ -25,16 +26,19 @@ local function group(name: string, anchor: Vector2, position: UDim2, size: Vecto
 	return frame
 end
 
--- Top right: weather (icon + time left) beside fuel.
-local status = group("Status", Vector2.new(1, 0), UDim2.new(1, -H.Edge, 0, H.Top), Vector2.new(H.Status.X * 2 + H.StatusGap, H.Status.Y + 28))
-local function statusPill(name: string, image: string, column: number): Ui.Pill
+-- Top right: weather (icon + time left) beside fuel, Luck under fuel.
+local status = group("Status", Vector2.new(1, 0), UDim2.new(1, -H.Edge, 0, H.Top), Vector2.new(H.Status.X * 2 + H.StatusGap, H.Status.Y * 2 + H.StatusGap + 76))
+local function statusPill(name: string, image: string, column: number, row: number?): Ui.Pill
 	local pill = Ui.Pill(status, name, image, H.Status, H.StatusIcon, H.StatusText)
 	pill.Frame.AnchorPoint = Vector2.new(1, 0)
-	pill.Frame.Position = UDim2.new(1, -column * (H.Status.X + H.StatusGap), 0, 0)
+	pill.Frame.Position = UDim2.new(1, -column * (H.Status.X + H.StatusGap), 0, (row or 0) * (H.Status.Y + H.StatusGap))
 	return pill
 end
 local fuel = statusPill("Fuel", Images.Fuel, 0)
 local sky = statusPill("Weather", Images.Weather.clear, 1)
+-- Luck chip (Config/Luck): "x2.35"; tap or hover for what makes it up.
+local luckPill = statusPill("Luck", Images.Clover, 0, 1)
+luckPill.Value.TextColor3 = T.HudClovers
 
 -- Left rail under the 2x2 menu tiles (Operations): level, then currencies.
 local rail = group("Currencies", Vector2.zero, UDim2.fromOffset(0, 0), Vector2.new(0, 0))
@@ -93,13 +97,26 @@ arrange()
 local weatherName = Ui.OutlinedText(status, "", 15)
 weatherName.Name = "WeatherName"; weatherName.Visible = false
 weatherName.AnchorPoint = Vector2.new(1, 0)
-weatherName.Position = UDim2.new(1, -4, 0, H.Status.Y + 6)
+weatherName.Position = UDim2.new(1, -(H.Status.X + H.StatusGap) - 4, 0, H.Status.Y + 6)
 local hit = Instance.new("TextButton")
 hit.Name = "WeatherInfo"; hit.Text = ""; hit.BackgroundTransparency = 1
 hit.Size = UDim2.fromScale(1, 1); hit.Parent = sky.Frame
 hit.MouseEnter:Connect(function() weatherName.Visible = true end)
 hit.MouseLeave:Connect(function() weatherName.Visible = false end)
 hit.Activated:Connect(function() weatherName.Visible = not weatherName.Visible end)
+
+local luckInfo = Ui.OutlinedText(status, "", 14)
+luckInfo.Name = "LuckInfo"; luckInfo.Visible = false
+luckInfo.TextXAlignment = Enum.TextXAlignment.Right; luckInfo.TextYAlignment = Enum.TextYAlignment.Top
+luckInfo.AnchorPoint = Vector2.new(1, 0)
+luckInfo.Position = UDim2.new(1, -4, 0, 2 * (H.Status.Y + H.StatusGap) - 4)
+luckInfo.Size = UDim2.fromOffset(H.Status.X + 60, 70)
+local luckHit = Instance.new("TextButton")
+luckHit.Name = "LuckHit"; luckHit.Text = ""; luckHit.BackgroundTransparency = 1
+luckHit.Size = UDim2.fromScale(1, 1); luckHit.Parent = luckPill.Frame
+luckHit.MouseEnter:Connect(function() luckInfo.Visible = true end)
+luckHit.MouseLeave:Connect(function() luckInfo.Visible = false end)
+luckHit.Activated:Connect(function() luckInfo.Visible = not luckInfo.Visible end)
 
 local shownLevel: number? = nil
 local function showLevel(profile)
@@ -132,6 +149,16 @@ local function update()
 	coins.Value.Text = Format.Number(profile.Coins)
 	clovers.Value.Text = Format.Number(profile.Clovers)
 	fuel.Value.Text = math.floor(profile.Fuel) .. "%"
+	local luck = (game:GetService("Players").LocalPlayer:GetAttribute("Luck") :: number?) or 1
+	luckPill.Value.Text = LuckRules.Text(luck) .. " Luck"
+	local _, sources = LuckRules.Total(profile, { Now = os.time() })
+	local lines = {}
+	for _, source in sources do
+		local amount = if source.Multiply then "x" .. source.Multiply else "+" .. source.Add
+		local left = if source.EndsAt then (" (%d:%02d)"):format((source.EndsAt - os.time()) // 60, (source.EndsAt - os.time()) % 60) else ""
+		table.insert(lines, source.Name .. " " .. amount .. left)
+	end
+	luckInfo.Text = if #lines > 0 then table.concat(lines, "\n") else "Cut Lucky Clovers, drink potions or equip lucky heroes."
 	grass.Value.Text = Format.Number(GrassBag.Total(profile)) .. " / " .. Format.Number(GrassBag.Capacity(profile))
 	showLevel(profile)
 end

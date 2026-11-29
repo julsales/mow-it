@@ -55,6 +55,8 @@ def main():
         "--!strict",
         "-- Image ids of the UI v4 art (design/art/ui-v4). Written by",
         "-- tools/write-ui-images.py from ids.json: never type an id by hand.",
+        "local CrewImages = require(script.Parent.CrewImages)",
+        "",
         "return {",
     ]
     lines += [f'\t{key} = "{image("ic_" + stem + ".png", key)}",' for key, stem in ICONS.items()]
@@ -62,6 +64,8 @@ def main():
     lines.append(block("Storage", STORAGE))
     lines.append(block("Buffs", BUFFS))
     lines.append("\tTools = {\n" + "\n".join(f'\t\t{tool} = "{image("tool_" + tool + ".png")}",' for tool in tools) + "\n\t},")
+    lines.append("\t-- Crew art (hero portraits, gear, eggs, hatch rays) is kept in CrewImages.")
+    lines.append("\tRays = CrewImages.Rays, Heroes = CrewImages.Heroes, Gear = CrewImages.Gear, Eggs = CrewImages.Eggs,")
     lines.append("}")
     open(OUT, "w").write("\n".join(lines) + "\n")
     missing = 0 if local else "\n".join(lines).count(chr(61) + " " + chr(34) * 2)

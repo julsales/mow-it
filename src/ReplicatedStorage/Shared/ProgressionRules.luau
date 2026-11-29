@@ -6,13 +6,25 @@ local Franchise = require(Config.Franchise)
 local Crew = require(Config.Crew)
 local Zones = require(Config.Zones)
 local GameConfig = require(Config.GameConfig)
+local Summons = require(Config.Summons)
+local SignatureGear = require(Config.SignatureGear)
 local Rules = {}
 
 function Rules.Defaults()
 	return {
 		Clovers = 0, RunCoins = 0, LifetimeCoins = 0, SellCount = 0, Fuel = Tuning.FuelCapacity, Franchises = 0,
 		FranchisePoints = 0, FranchiseRanks = {}, Crew = {}, EquippedCrew = {},
-		NextCrewId = 1, MarketEpoch = -1, MarketBought = {}, Plots = {},
+		NextCrewId = 1, Plots = {},
+		-- Summons (SummonRules): pity, featured guarantee, history; free
+		-- summon tickets; Spirit Shards from every summon (Gear forge).
+		Summons = {}, SummonTickets = Summons.StarterTickets, SpiritShards = 0,
+		-- Luck (LuckRules): timed boosts { id -> { Stacks, ExpiresAt } } and
+		-- earned potions waiting to be drunk { id -> count }.
+		Boosts = {}, Potions = {},
+		-- Forged Signature Gear { gearId -> { Awakened } }; kept by Franchise.
+		Gear = {},
+		Hatches = 0, -- heroes hatched from summons (tutorial)
+		CrewVersion = 2, -- 1 = the old animal Crew (MigrateCrew)
 		LastSeen = 0, OfflineGrass = 0, OfflineWorth = 0, DailyClaimAt = 0, DailyStreak = 0,
 		TutorialStep = 1, KnownQuestContacts = {}, JobsCompleted = 0,
 		-- What the yard and Crew did while the player was away (Hay.AwayReport),
@@ -55,10 +67,49 @@ function Rules.DailyStatus(profile, time: number): (boolean, number, number)
 end
 
 function Rules.CrewDef(id: string)
-	for _, def in Crew.List do
-		if def.Id == id then return def end
+	return Crew.ById[id]
+end
+
+-- Index of the player's best unlocked expansion (1 = Front Yard).
+function Rules.BestZoneIndex(profile): number
+	local best = 1
+	for id in profile.UnlockedZoneIds or {} do
+		best = math.max(best, Zones.IndexById[id] or 1)
 	end
-	return nil
+	return best
+end
+
+-- One hero's strength multiplier: evolution and Shiny.
+local function heroScale(entry): number
+	return Tuning.EvolutionPower ^ entry.Evolution * (if entry.Shiny then Crew.Shiny.Power else 1)
+end
+
+-- Cutting power of an owned hero for this player (design.md D3).
+function Rules.CrewPower(profile, entry): number
+	local def = Crew.ById[entry.Id]
+	if not def then return 0 end
+	local zone = Crew.ZoneScale[Rules.BestZoneIndex(profile)] or Crew.ZoneScale[#Crew.ZoneScale]
+	return Crew.RarityStats[def.Rarity].Power * zone * heroScale(entry)
+		* (1 + (profile.FranchiseRanks.crew_engine or 0) * Tuning.CrewPowerPerRank)
+end
+
+-- Old saves had animal Crew that no longer exist: each copy becomes Spirit
+-- Shards and the player gets free summons (design.md D10).
+function Rules.MigrateCrew(profile): boolean
+	if (profile.CrewVersion or 1) >= 2 then return false end
+	local copies = 0
+	for uid, entry in profile.Crew do
+		if not Crew.ById[entry.Id] then
+			profile.Crew[uid] = nil
+			copies += 1
+		end
+	end
+	profile.EquippedCrew = {}
+	profile.SpiritShards = (profile.SpiritShards or 0) + copies * Summons.MigrationShardsPerCopy
+	profile.SummonTickets = (profile.SummonTickets or 0) + Summons.MigrationTickets
+	profile.MarketEpoch, profile.MarketBought = nil, nil
+	profile.CrewVersion = 2
+	return true
 end
 
 function Rules.CrewCount(profile): number
@@ -67,11 +118,11 @@ function Rules.CrewCount(profile): number
 	return count
 end
 
-function Rules.AddCrew(profile, id: string): string?
+function Rules.AddCrew(profile, id: string, shiny: boolean?): string?
 	if not Rules.CrewDef(id) or Rules.CrewCount(profile) >= Tuning.MaxCrew then return nil end
 	local uid = tostring(profile.NextCrewId)
 	profile.NextCrewId += 1
-	profile.Crew[uid] = { Id = id, Evolution = 0, Mode = "Follow", ZoneId = "front_yard" }
+	profile.Crew[uid] = { Id = id, Evolution = 0, Mode = "Follow", ZoneId = "front_yard", Shiny = shiny == true }
 	return uid
 end
 
@@ -102,7 +153,7 @@ function Rules.CoinMultiplier(profile): number
 	for _, uid in profile.EquippedCrew do
 		local entry = profile.Crew[uid]
 		local def = entry and Rules.CrewDef(entry.Id)
-		if def then multiplier += def.MultiplierPercent / 100 * Tuning.EvolutionPower ^ entry.Evolution end
+		if def then multiplier += Crew.RarityStats[def.Rarity].MultiplierPercent / 100 * heroScale(entry) end
 	end
 	return multiplier
 end
@@ -132,6 +183,7 @@ function Rules.Franchise(profile): boolean
 	profile.GrassWorth = 0
 	profile.EquippedToolId = GameConfig.StartingToolId
 	profile.OwnedToolIds = { [GameConfig.StartingToolId] = true }
+	for gearId in profile.Gear or {} do profile.OwnedToolIds[gearId] = true end -- forged gear stays
 	profile.EquippedBackpackId = GameConfig.StartingBackpackId
 	profile.OwnedBackpackIds = { [GameConfig.StartingBackpackId] = true }
 	profile.UnlockedZoneIds = { front_yard = true }
@@ -146,6 +198,41 @@ function Rules.Franchise(profile): boolean
 	for _, entry in profile.Crew do entry.Mode = "Follow"; entry.Position = nil end
 	while #profile.EquippedCrew > Rules.CrewSlots(profile) do table.remove(profile.EquippedCrew) end
 	return true
+end
+
+-- Signature Gear forge (design.md D8): Coins + Spirit Shards, expansion
+-- unlocked. Returns (ok, message).
+function Rules.ForgeGear(profile, id: string): (boolean, string)
+	local gear = SignatureGear.ById[id]
+	if not gear then return false, "" end
+	if profile.Gear[id] then return false, "Already forged." end
+	if not profile.UnlockedZoneIds[Zones.List[gear.Expansion].Id] then return false, "Unlock " .. Zones.List[gear.Expansion].DisplayName .. " first." end
+	if profile.Coins < gear.ForgeCoins or (profile.SpiritShards or 0) < gear.ForgeShards then return false, "You need more Coins or Spirit Shards. Every summon gives Shards." end
+	profile.Coins -= gear.ForgeCoins
+	profile.SpiritShards -= gear.ForgeShards
+	profile.Gear[id] = { Awakened = 0 }
+	profile.OwnedToolIds[id] = true
+	profile.EquippedToolId = id
+	return true, gear.DisplayName .. " forged!"
+end
+
+function Rules.AwakenGear(profile, id: string): (boolean, string)
+	local owned = profile.Gear[id]
+	local gear = SignatureGear.ById[id]
+	if not owned or not gear then return false, "" end
+	local step = SignatureGear.Awaken[owned.Awakened + 1]
+	if not step then return false, "Fully awakened." end
+	if (profile.SpiritShards or 0) < step.Shards then return false, "Not enough Spirit Shards." end
+	profile.SpiritShards -= step.Shards
+	owned.Awakened += 1
+	return true, gear.DisplayName .. " awakened!"
+end
+
+-- x power of a tool from awakening (1 for ladder tools).
+function Rules.GearPower(profile, toolId: string): number
+	local owned = profile.Gear and profile.Gear[toolId]
+	local step = owned and SignatureGear.Awaken[owned.Awakened]
+	return if step then step.Power else 1
 end
 
 function Rules.BuyNode(profile, id: string): boolean
@@ -176,7 +263,7 @@ function Rules.AccrueOffline(profile, now: number): number
 		local entry = profile.Crew[uid]
 		local def = entry and Rules.CrewDef(entry.Id)
 		if def and entry.Mode == "Station" and profile.UnlockedZoneIds[entry.ZoneId] then
-			local grass = def.OfflineRate * Tuning.EvolutionPower ^ entry.Evolution * minutes
+			local grass = Crew.RarityStats[def.Rarity].OfflineRate * heroScale(entry) * minutes
 			amount += grass
 			worth += grass * Zones.ById[entry.ZoneId].GrassValue
 		end
@@ -184,20 +271,6 @@ function Rules.AccrueOffline(profile, now: number): number
 	profile.OfflineGrass += math.floor(amount)
 	profile.OfflineWorth += if amount > 0 then worth * math.floor(amount) / amount else 0
 	return math.floor(amount)
-end
-
--- Every server uses the same epoch and deterministic seed, independent of mowing RNG.
-function Rules.Shelf(now: number)
-	local epoch = math.floor(now / Tuning.RestockSeconds)
-	local rng = Random.new(epoch)
-	local shelf = {}
-	for _, def in Crew.List do
-		local rarity = Tuning.Market[def.Rarity]
-		if rng:NextNumber() < rarity.Chance then
-			table.insert(shelf, { Id = def.Id, Price = rarity.Price * Zones.IndexById[def.Expansion], Stock = rarity.Stock })
-		end
-	end
-	return epoch, shelf
 end
 
 return Rules

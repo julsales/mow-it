@@ -143,6 +143,11 @@ pages.Economy = function()
 	button(list, 12, "OWN ALL TOOLS", function() send("GiveAllTools") end, "Blue")
 	button(list, 13, "EMPTY GRASS BAG", function() send("EmptyBag") end, "Muted")
 	button(list, 14, "SIMULATE " .. Admin.AwayHours .. "H AWAY", function() send("Away") end, "Muted")
+	button(list, 15, "+" .. Format.Number(Admin.Clovers) .. " CLOVERS", function() send("Clovers") end, "Green")
+	button(list, 16, "+" .. Format.Number(Admin.Shards) .. " SHARDS", function() send("Shards") end, "Green")
+	button(list, 17, "+1 EACH LUCK POTION", function() send("Potions") end, "Purple")
+	button(list, 18, "SERVER LUCK x2 EVENT", function() send("ServerLuck") end, "Purple")
+	button(list, 19, "SHINING TUFT (FREE HERO)", function() send("Tuft") end, "Purple")
 end
 
 pages.Teleport = function()

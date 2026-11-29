@@ -1,6 +1,8 @@
 --!strict
 -- Image ids of the UI v4 art (design/art/ui-v4). Written by
 -- tools/write-ui-images.py from ids.json: never type an id by hand.
+local CrewImages = require(script.Parent.CrewImages)
+
 return {
 	Coin = "rbxassetid://99987696561531",
 	Coins = "rbxassetid://73230043456833",
@@ -99,4 +101,6 @@ return {
 		zero_turn = "",
 		zero_turn_pro = "",
 	},
+	-- Crew art (hero portraits, gear, eggs, hatch rays) is kept in CrewImages.
+	Rays = CrewImages.Rays, Heroes = CrewImages.Heroes, Gear = CrewImages.Gear, Eggs = CrewImages.Eggs,
 }

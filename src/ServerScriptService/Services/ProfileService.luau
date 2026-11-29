@@ -51,6 +51,9 @@ local function reconcile(saved): Profile
 		end
 		-- Saved before loads kept their worth: GrassBag prices them as Front Yard grass.
 		if saved.GrassWorth == nil then data.GrassWorth = nil end
+		-- Saved before the hero Crew: Rules.MigrateCrew turns the old animal
+		-- Crew into Spirit Shards and free summons on load.
+		if saved.CrewVersion == nil then data.CrewVersion = 1 end
 	end
 	return data
 end
@@ -139,6 +142,7 @@ function ProfileService.Load(player: Player): Profile?
 		player:Kick("Your progress is unavailable or open in another server. Please rejoin in a moment.")
 		return nil
 	end
+	Rules.MigrateCrew(data)
 	ProfileService.WelcomeBack(data, os.time())
 	data.LastSeen = os.time()
 	profiles[player] = data

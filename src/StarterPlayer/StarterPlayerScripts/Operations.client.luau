@@ -13,9 +13,12 @@ local Interface = require(Shared.Config.Interface)
 local Zones = require(Shared.Config.Zones)
 local Seeds = require(Shared.Config.Seeds)
 local Franchise = require(Shared.Config.Franchise)
+local Crew = require(Shared.Config.Crew)
+local Summons = require(Shared.Config.Summons)
 local Journal = require(script.Parent:WaitForChild("QuestJournal"))
 local RewardsPanel = require(script.Parent:WaitForChild("RewardsPanel"))
 local PassShop = require(script.Parent:WaitForChild("PassShop"))
+local SummonPanel = require(script.Parent:WaitForChild("SummonPanel"))
 local QuestClient = require(script.Parent:WaitForChild("QuestClient"))
 local Rules = require(Shared.ProgressionRules)
 local Format = require(Shared.Format)
@@ -25,14 +28,16 @@ local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local H, Images = Ui.Hud, Ui.Images
 local profile = State.Get()
-local page = "Crew"
+local page = "Hatch"
 local pending: { [string]: number } = {}
 local offer = 0
 
 -- Title, icon, subtitle and tab group of every page.
 local PAGES = {
-	Crew = { Title = "CREW", Icon = "Crew", Header = "Crew", Tabs = { "Crew", "Market" } },
-	Market = { Title = "CREW", Icon = "Crew", Header = "Crew", Tabs = { "Crew", "Market" } },
+	Hatch = { Title = "CREW", Icon = "Crew", Header = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
+	Odds = { Title = "ODDS", Icon = "Crew", Header = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
+	Crew = { Title = "CREW", Icon = "Crew", Header = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
+	Forge = { Title = "FORGE", Icon = "Crew", Header = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
 	Shop = { Title = "PASSES", Icon = "Passes", Header = "Passes", Subtitle = "Make room for a bigger harvest." },
 	Jobs = { Title = "QUESTS", Icon = "Quests", Header = "Quests", Subtitle = "Discover your neighbors, talk, then mow their lawns." },
 	Rewards = { Title = "DAILY REWARDS", Icon = "Rewards", Header = "Rewards", Tabs = { "Rewards", "Garden", "Franchise" } },
@@ -55,7 +60,7 @@ local function leave() panel.Visible = false; GuiService.SelectedObject = nil en
 local render: () -> ()
 local renderedPage = ""
 local tabs: { [string]: TextButton } = {}
-for index, name in { "Crew", "Market", "Rewards", "Garden", "Franchise" } do
+for index, name in { "Hatch", "Crew", "Forge", "Rewards", "Garden", "Franchise" } do
 	tabs[name] = Ui.Tab(window.Tabs, name, index, function() page = name; offer = 0; render() end)
 end
 
@@ -85,30 +90,52 @@ render = function()
 	if not profile then row("Loading", "Your saved company is loading. Please wait."); return end
 	if page == "Shop" then
 		PassShop.Render(list, profile)
+	elseif page == "Hatch" then
+		SummonPanel.RenderHatch(row, list, profile, send, function(bannerId)
+			SummonPanel.OddsBanner = bannerId; page = "Odds"; render()
+		end)
+	elseif page == "Odds" then
+		SummonPanel.RenderOdds(row, list, profile, function() page = "Hatch"; render() end)
+	elseif page == "Forge" then
+		SummonPanel.RenderForge(row, list, profile, send)
 	elseif page == "Crew" then
-		row("Your Crew", #profile.EquippedCrew .. " / " .. Rules.CrewSlots(profile) .. " equipped. Merge 3 matching copies to evolve.")
+		row("Your heroes", #profile.EquippedCrew .. " / " .. Rules.CrewSlots(profile) .. " mowing with you. Merge 3 matching copies to evolve.")
 		local ids = {}
 		for uid in profile.Crew do table.insert(ids, uid) end
-		table.sort(ids, function(a, b) return tonumber(a) < tonumber(b) end)
-		if #ids == 0 then row("A little help on the lawn", "Earn Clovers from mowing, rewards and jobs, then visit Market.") end
+		-- Equipped first, then rarest first.
+		local rank = {}
+		for index, rarity in Crew.Rarities do rank[rarity] = index end
+		table.sort(ids, function(a, b)
+			local ea, eb = table.find(profile.EquippedCrew, a) ~= nil, table.find(profile.EquippedCrew, b) ~= nil
+			if ea ~= eb then return ea end
+			local da, db = Rules.CrewDef(profile.Crew[a].Id), Rules.CrewDef(profile.Crew[b].Id)
+			local ra, rb = da and rank[da.Rarity] or 0, db and rank[db.Rarity] or 0
+			if ra ~= rb then return ra > rb end
+			return tonumber(a) < tonumber(b)
+		end)
+		if #ids == 0 then row("No heroes yet", "Hatch an egg in HATCH. Your first hatch is free!", "Go to Hatch", function() page = "Hatch"; render() end) end
 		for _, uid in ids do
 			local entry = profile.Crew[uid]
-			local crew = Rules.CrewDef(entry.Id)
-			if not crew then continue end
+			local hero = Rules.CrewDef(entry.Id)
+			if not hero then continue end
 			local equipped = table.find(profile.EquippedCrew, uid) ~= nil
-			row(crew.DisplayName .. " • " .. crew.Rarity, "Evolution " .. entry.Evolution .. " / " .. entry.Mode,
+			sequence += 1
+			local frame = Ui.Row(list, sequence, hero.DisplayName .. (if entry.Shiny then " ✦" else "") .. " · " .. hero.Rarity .. (if entry.Evolution > 0 then " · ★" .. entry.Evolution else ""),
+				hero.Skill.Name .. ": " .. hero.Skill.Text .. " Power " .. Format.Number(Rules.CrewPower(profile, entry)) .. " · " .. entry.Mode,
 				if equipped then "Unequip" else "Equip", function() send("EquipCrew", uid) end)
-			if equipped then row("Work mode", "Stand in an unlocked lawn to station this Crew here.", if entry.Mode == "Station" then "Follow me" else "Station here", function() send("CrewMode", uid) end) end
-			row("Evolve " .. crew.DisplayName, "Consumes 3 matching copies. Keeps one stronger Crew.", "Merge copies", function() send("MergeCrew", uid) end, entry.Evolution < Tuning.MaxEvolution)
-		end
-	elseif page == "Market" then
-		local epoch, shelf = Rules.Shelf(os.time())
-		row("Crew Market", "Next restock in " .. (Tuning.RestockSeconds - os.time() % Tuning.RestockSeconds) .. "s. Stock is personal; earn Clovers in play.")
-		for _, item in shelf do
-			local crew = Rules.CrewDef(item.Id)
-			if not profile.UnlockedZoneIds[crew.Expansion] then continue end
-			local bought = if profile.MarketEpoch == epoch then profile.MarketBought[item.Id] or 0 else 0
-			row(crew.DisplayName .. " • " .. crew.Rarity, (item.Stock - bought) .. " left · " .. item.Price .. " Clovers", "Hire Crew", function() send("BuyCrew", item.Id) end, bought < item.Stock and profile.Clovers >= item.Price)
+			local title = frame:FindFirstChild("Title") :: TextLabel
+			title.TextColor3 = Ui.RarityColor(hero.Rarity)
+			title.Size = UDim2.new(1, -120, 0, 26)
+			local detail = frame:FindFirstChild("Detail") :: TextLabel
+			detail.Size = UDim2.new(1, -120, 0, 36)
+			local portrait = Ui.HeroPreview(frame, entry.Id, entry.Shiny)
+			portrait.AnchorPoint = Vector2.new(1, 0); portrait.Position = UDim2.new(1, -8, 0, 4); portrait.Size = UDim2.fromOffset(72, 72)
+			if equipped then row("Work mode", "Stand in an unlocked lawn to station this hero here.", if entry.Mode == "Station" then "Follow me" else "Station here", function() send("CrewMode", uid) end) end
+			local copies = 0
+			for _, other in profile.Crew do if other.Id == entry.Id and other.Evolution == entry.Evolution then copies += 1 end end
+			if copies >= Tuning.MergeCopies and entry.Evolution < Tuning.MaxEvolution then
+				row("Evolve " .. hero.DisplayName, "Consumes 3 matching copies. Keeps one stronger hero.", "Merge copies", function() send("MergeCrew", uid) end)
+			end
 		end
 	elseif page == "Jobs" then
 		Journal.Render(list, profile, send, leave)
@@ -139,6 +166,8 @@ render = function()
 end
 
 local function openPage(name: string)
+	-- The CREW tile opens on the eggs when there is something to hatch.
+	if name == "Crew" and profile and (next(profile.Crew) == nil or (profile.SummonTickets or 0) > 0) then name = "Hatch" end
 	page = name; offer = 0; Ui.OpenPanel(panel)
 	local shop = player.PlayerGui:FindFirstChild("ShopGui")
 	local shopPanel = shop and shop:FindFirstChild("Shop")
@@ -154,6 +183,7 @@ navigation.Parent = gui
 Ui.AutoScale(gui, navigation)
 -- The red "!" on a tile: there is something to do on that page.
 local ALERTS: { [string]: () -> boolean } = {
+	Crew = function() return (profile.SummonTickets or 0) > 0 or profile.Clovers >= Summons.Cost[1] end,
 	Jobs = function() return QuestClient.Available() end,
 	Rewards = function() return RewardsPanel.HasNews(profile) end,
 }
@@ -195,12 +225,15 @@ end
 State.Changed:Connect(function(data) profile = data; table.clear(pending); dirty = true; greet() end);
 task.defer(greet);
 (remotes.FranchiseOffer :: RemoteEvent).OnClientEvent:Connect(function(points) offer = points; openPage("Franchise") end)
+-- The egg hatchery on every base (Map/Bases): its prompts open the eggs.
+game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
+	if prompt.Name == "HatchPrompt" then openPage("Hatch") end
+end)
 task.spawn(function()
-	local lastEpoch = -1
+	local lastTick = 0
 	while gui.Parent do
-		local epoch = math.floor(os.time() / Tuning.RestockSeconds)
-		if epoch ~= lastEpoch and page == "Market" then dirty = true end
-		lastEpoch = epoch
+		-- The Featured banner countdown ticks while its page is open.
+		if panel.Visible and page == "Hatch" and os.time() - lastTick >= 30 then lastTick = os.time(); dirty = true end
 		if dirty then dirty = false; render() end
 		if panel.Visible and page == "Jobs" and Journal.UpdateTimers(list) then dirty = true end
 		for name, alert in alerts do alert.Visible = profile ~= nil and ALERTS[name]() end

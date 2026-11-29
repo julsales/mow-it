@@ -55,8 +55,8 @@ local function sync(player: Player)
 		return
 	end
 	local tools = owned(player)
-	-- Ladder order, so the hotbar fills cheapest to best.
-	for _, def in Tools.List do
+	-- Ladder order, so the hotbar fills cheapest to best; Signature Gear last.
+	for _, def in Tools.All do
 		if profile.OwnedToolIds[def.Id] and not tools[def.Id] then
 			tools[def.Id] = make(player, def)
 			tools[def.Id].Parent = backpack

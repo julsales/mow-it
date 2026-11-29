@@ -112,7 +112,7 @@ return {
 		FilterOn = hex("1F94E9"), FilterOnText = hex("071A28"), FilterOff = hex("28687A"),
 		Card = Vector2.new(76, 98), -- backpack cells: icon with the name under it
 		Inventory = Vector2.new(9 * 65 + 15, 300), Filters = { "All", "Tools", "Crew" },
-		Rarity = { Common = hex("A6CBD7"), Uncommon = hex("8DD737"), Rare = hex("35B6FF"), Epic = hex("C066FF"), Legendary = hex("FFB721") },
+		Rarity = { Common = hex("A6CBD7"), Uncommon = hex("8DD737"), Rare = hex("35B6FF"), Epic = hex("C066FF"), Legendary = hex("FFB721"), Mythic = hex("FF4D6D"), Secret = hex("FFFFFF") },
 	},
 	-- Uploaded from design/art/ui-v4 (ids written by tools/write-ui-images.py).
 	Images = require(script.Parent.UiImages),

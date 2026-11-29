@@ -29,7 +29,7 @@ task.spawn(function()
 end)
 
 local ladder: { [string]: number } = {}
-for index, def in Tools.List do ladder[def.Id] = index end
+for index, def in Tools.All do ladder[def.Id] = index end
 
 type Item = { Key: string, Name: string, Tool: Tool?, ToolId: string?, CrewUid: string?, Rarity: string?, Selected: boolean }
 
