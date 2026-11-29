@@ -23,7 +23,7 @@ Research and sources: the published report
 ## What Changes
 
 - **BREAKING (content)** — the 60 animal/fantasy/machine Crew rows are
-  replaced by an **original anime-parody roster** (starter: 16 heroes in 7
+  replaced by an **original anime-parody roster** (starter: 19 heroes in 7
   rarities). Crew mechanics (equip slots, copies, merge evolution,
   Follow/Station, offline work, never reset by Franchise) stay.
 - New rarity **Secret** above Mythic (summon-only), and a **Shiny** roll on

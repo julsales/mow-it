@@ -28,7 +28,7 @@ sell -> buy -> unlock) before the next starts. Design refs are to
 - [ ] 3.8 Clover income retune (first summon within 5 min)
 
 ## 4. Phase C: Full roster, Shiny, Traits, Featured rotation
-- [ ] 4.1 Remaining 11 heroes + skills (Chain, Summon, Aura)
+- [ ] 4.1 Remaining 13 heroes + skills (Chain, Summon, Aura)
 - [ ] 4.2 Shiny roll + look
 - [ ] 4.3 `Config/Traits.luau`, Trait Seeds, reroll UI with odds, trait pity
 - [ ] 4.4 Featured banner list + 3-day rotation + countdown
