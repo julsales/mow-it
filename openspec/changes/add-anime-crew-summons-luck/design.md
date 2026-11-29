@@ -35,8 +35,13 @@ Each hero is an **original character** that nods to a common anime
 **archetype** and is reframed as a farmhand. Rules for every hero and gear
 row (checked in review, like the asset gate):
 
-1. Never an existing character's name, nickname, near-spelling or
-   anagram; never a series name, clan, organization or place name.
+1. Names follow the genre norm of the biggest Roblox anime games
+   (Anime Vanguards: Luffo, Vogita, Itochi, Song Jinwu; Anime Guardians:
+   Gogo, Fleeren, Kilu): the inspiration's name with one or two letters
+   changed. Never the exact name, never a series, clan, organization or
+   place name. Julia chose this style on 2026-11-29, accepting that it is
+   closer to the line than title-style names; the look (rule 2) must then
+   stay clearly original.
 2. Never a signature outfit, color scheme, hair + accessory combo,
    emblem, eye design or weapon that identifies a specific character.
    Change at least two of: silhouette, palette, signature accessory.
@@ -58,33 +63,34 @@ Rarities: Common, Uncommon, Rare, Epic, Legendary, Mythic, **Secret**
 The roster nods to the most popular anime characters (MyAnimeList
 all-time favorites top 25, the One Piece 2026 world poll, 2025-2026
 trending lists; sources in the report). The **"Inspired by" column is
-internal design reference only**: it MUST NOT appear in game text,
-asset names, config fields, image prompts, store pages or marketing.
-Each hero changes at least two of silhouette, palette and signature
+internal design reference only**: the real names MUST NOT appear in game
+text, asset names, config fields, image prompts, store pages or marketing.
+Names are near-spellings (D2 rule 1); the exact name of the
+inspiration never appears anywhere player-facing. Each hero changes at least two of silhouette, palette and signature
 accessory versus the inspiration (D2), and the farm twist carries the
 joke.
 
 | # | Hero (in game) | Rarity | Inspired by (internal only) | Look (original) | Skill |
 |---|---|---|---|---|---|
-| 1 | Rookie Ren | Common | Izuku Midoriya (My Hero Academia) | brown spiky hair, sweatband, notebook of mowing tips, giant rake | Rake Dash: short line cut ahead |
-| 2 | Sprout Shinobi | Common | Naruto Uzumaki (Naruto) | leaf-green hood, scarf mask, seed pouches (no orange, no whiskers, no headband plate) | Seed Scatter: 3 small cuts nearby |
-| 3 | Boom Bloom | Common | Megumin (KonoSuba) | tiny mage in a pointy straw sun hat, flower staff | Big Boom: one big circle, then naps 20 s |
-| 4 | Ronin Kaze | Uncommon | Roronoa Zoro (One Piece) | conical kasa, farm-plaid haori, ONE hedge-shear blade, short dark hair | Quick Draw Trim: fast line; sometimes wanders off his spot |
-| 5 | Bento Brawler Mako | Uncommon | Monkey D. Luffy (One Piece) | red chef bandana (no straw hat), bottomless lunchbox, wooden-spoon nunchaku | Combo Flurry: 4 rapid hits, faster after eating |
-| 6 | Tidy Lark | Uncommon | Levi Ackerman (Attack on Titan) | short, neat apron, garden-hose grapples | Hose Leap: jumps to uncut grass and mows it in perfect lines |
-| 7 | Spark Tama | Rare | Son Goku (Dragon Ball) | hair glows clover-green while charging (never gold), farm gi | Charge Up: builds, then a big circle |
-| 8 | Captain Compost | Rare | Kakashi Hatake (Naruto) | straw-blond hair under a cap, dust bandana over the nose, always reading a seed catalog | Lazy Sweep: 180° arc without looking up |
-| 9 | Kind Kit | Rare | Tanjiro Kamado (Demon Slayer) | kind farm boy, seed basket on his back, hoe; water-blue arcs (no checkered pattern, no scar, no earrings) | Flowing Hoe: wavy line cut |
-| 10 | Titan Tiller | Rare | Eren Yeager (Attack on Titan) | farm boy who briefly turns into a giant friendly scarecrow | Giant Stomp: big circle on landing |
-| 11 | Hoshi of the Sunflower Pillar | Epic | Kyojuro Rengoku (Demon Slayer) | sunflower-petal cape, yellow-green petal arcs (no flames) | Sunflower Form: wide arc wave |
-| 12 | One-Snip Sensei | Epic | Saitama (One Punch Man) | bald, plain overalls and gardening gloves (no cape, no yellow suit), tiny pruning snips | One Snip: clears a whole patch, long cooldown |
-| 13 | Static Kiko | Epic | Killua Zoldyck (Hunter x Hunter) | kid on a skateboard, beanie over the hair, dark hoodie, blue sparks | Zap Chain: arcs to the 6 nearest uncut cells |
-| 14 | The Veiled Beekeeper | Legendary | Satoru Gojo (Jujutsu Kaisen) | white hair, beekeeper hat whose veil hides the eyes, honey-gold accents | Endless Lawn: dome where grass cuts itself |
-| 15 | Mulch Monarch | Legendary | Sung Jinwoo (Solo Leveling) | hooded moss coat, violet glow | Gnome Legion: 3 shadow gnomes mow |
-| 16 | Murmur the Crow Keeper | Legendary | Itachi Uchiha (Naruto) | calm scarecrow keeper in a grey straw cloak (no red clouds, no red eyes), flock of crows | Crow Flock: crows cut a moving cloud |
-| 17 | Evergreen, the Ageless Sage | Mythic | Frieren (Frieren: Beyond Journey's End) | centuries-old elf gardener, book of pressed four-leaf clovers, tall wooden staff | Lucky Pages: flying pages cut, +0.5 Luck aura |
-| 18 | Harvest Reaper Kuro | Mythic | Ichigo Kurosaki (Bleach) | black farm robe, red scarf, crescent cleaver-scythe, brown hair | Moon Cleave: huge crescent line |
-| 19 | Emperor of the Last Lawn | Secret | Lelouch Lamperouge (Code Geass) | dramatic strategist in a purple farmer's cape and a straw crown, chess-piece lantern | Royal Decree: huge circle, cut cells roll Rainbow |
+| 1 | Dekku | Common | Izuku Midoriya (My Hero Academia) | brown spiky hair, sweatband, notebook of mowing tips, giant rake | Rake Dash: short line cut ahead |
+| 2 | Narito | Common | Naruto Uzumaki (Naruto) | leaf-green hood, scarf mask, seed pouches (no orange, no whiskers, no headband plate) | Seed Scatter: 3 small cuts nearby |
+| 3 | Megumon | Common | Megumin (KonoSuba) | tiny mage in a pointy straw sun hat, flower staff | Big Boom: one big circle, then naps 20 s |
+| 4 | Zolo | Uncommon | Roronoa Zoro (One Piece) | conical kasa, farm-plaid haori, ONE hedge-shear blade, short dark hair | Quick Draw Trim: fast line; sometimes wanders off his spot |
+| 5 | Loofy | Uncommon | Monkey D. Luffy (One Piece) | red chef bandana (no straw hat), bottomless lunchbox, wooden-spoon nunchaku | Combo Flurry: 4 rapid hits, faster after eating |
+| 6 | Levo | Uncommon | Levi Ackerman (Attack on Titan) | short, neat apron, garden-hose grapples | Hose Leap: jumps to uncut grass and mows it in perfect lines |
+| 7 | Goko | Rare | Son Goku (Dragon Ball) | hair glows clover-green while charging (never gold), farm gi | Charge Up: builds, then a big circle |
+| 8 | Kakashe | Rare | Kakashi Hatake (Naruto) | straw-blond hair under a cap, dust bandana over the nose, always reading a seed catalog | Lazy Sweep: 180° arc without looking up |
+| 9 | Tanjiru | Rare | Tanjiro Kamado (Demon Slayer) | kind farm boy, seed basket on his back, hoe; water-blue arcs (no checkered pattern, no scar, no earrings) | Flowing Hoe: wavy line cut |
+| 10 | Eron | Rare | Eren Yeager (Attack on Titan) | farm boy who briefly turns into a giant friendly scarecrow | Giant Stomp: big circle on landing |
+| 11 | Rengoko | Epic | Kyojuro Rengoku (Demon Slayer) | sunflower-petal cape, yellow-green petal arcs (no flames) | Sunflower Form: wide arc wave |
+| 12 | Saitamo | Epic | Saitama (One Punch Man) | bald, plain overalls and gardening gloves (no cape, no yellow suit), tiny pruning snips | One Snip: clears a whole patch, long cooldown |
+| 13 | Kilua | Epic | Killua Zoldyck (Hunter x Hunter) | kid on a skateboard, beanie over the hair, dark hoodie, blue sparks | Zap Chain: arcs to the 6 nearest uncut cells |
+| 14 | Gojū | Legendary | Satoru Gojo (Jujutsu Kaisen) | white hair, beekeeper hat whose veil hides the eyes, honey-gold accents | Endless Lawn: dome where grass cuts itself |
+| 15 | Sun Jinwo | Legendary | Sung Jinwoo (Solo Leveling) | hooded moss coat, violet glow | Gnome Legion: 3 shadow gnomes mow |
+| 16 | Itashi | Legendary | Itachi Uchiha (Naruto) | calm scarecrow keeper in a grey straw cloak (no red clouds, no red eyes), flock of crows | Crow Flock: crows cut a moving cloud |
+| 17 | Frierun | Mythic | Frieren (Frieren: Beyond Journey's End) | centuries-old elf gardener, book of pressed four-leaf clovers, tall wooden staff | Lucky Pages: flying pages cut, +0.5 Luck aura |
+| 18 | Ichiko | Mythic | Ichigo Kurosaki (Bleach) | black farm robe, red scarf, crescent cleaver-scythe, brown hair | Moon Cleave: huge crescent line |
+| 19 | Leloosh | Secret | Lelouch Lamperouge (Code Geass) | dramatic strategist in a purple farmer's cape and a straw crown, chess-piece lantern | Royal Decree: huge circle, cut cells roll Rainbow |
 
 Next banners (candidates, same rules): Edward Elric, Light Yagami / L
 (farm detective duo, no notebook), Gintoki, Spike Spiegel, Mikasa,
@@ -142,7 +148,7 @@ Starting sources (config `Luck.luau`):
 |---|---|---|
 | Clover Rush | +0.25 for 45 s, stacks 3 | cutting a Lucky Clover patch |
 | Friends in server | +0.1 each, max +0.4 | genre standard |
-| Evergreen, the Ageless Sage equipped | +0.5 | hero aura |
+| Frierun equipped | +0.5 | hero aura |
 | Clover-Sense / Prism traits | +0.1 / +0.3 | D6 |
 | Franchise "Golden Touch" | +0.05 per rank | replaces the current +5% variant bonus |
 | Luck Potion I / II / III | +0.5 / +1 / +2 for 10 min | earned (quests, dailies, contracts); same tier extends time |
