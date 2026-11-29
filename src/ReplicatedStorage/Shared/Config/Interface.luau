@@ -83,13 +83,13 @@ return {
 		-- level/currencies/storage to one row at the top, the quest card sits
 		-- under weather and fuel. The bottom corners belong to the thumbstick
 		-- and the jump button.
-		CompactHeight = 500, CompactRailTop = 4, CompactTrackerTop = 84, CompactStatWidth = 150,
+		CompactHeight = 500, CompactRailTop = 4, CompactTrackerTop = 144, CompactStatWidth = 150,
 		Tile = 104, TileGap = 10, TileIcon = 70,
 		RailTop = 160,
 		-- Left rail readouts under the tiles: icon + outlined value.
 		Stat = Vector2.new(218, 54), StatIcon = 52, StatText = 38, StatGap = 6,
 		Status = Vector2.new(146, 50), StatusIcon = 38, StatusText = 22, StatusGap = 10,
-		Tracker = Vector2.new(300, 214), TrackerTop = 94, TrackerHeader = 50,
+		Tracker = Vector2.new(300, 214), TrackerTop = 154, TrackerHeader = 50,
 		Badge = Vector2.new(30, 30),
 		WindowInset = 0, HeaderHeight = 76, HeaderIcon = 62, ButtonHeight = 48, HeaderBalance = 250,
 		CompactHeaderHeight = 54,
