@@ -50,6 +50,24 @@ local COMMANDS: { [string]: (Player, any, any) -> () } = {
 	Xp = function(player)
 		LevelService.AddXp(player, Admin.Xp)
 	end,
+	-- Summons and Luck (testing the hatch loop).
+	Clovers = function(player, profile)
+		profile.Clovers += Admin.Clovers
+	end,
+	Shards = function(player, profile)
+		profile.SpiritShards = (profile.SpiritShards or 0) + Admin.Shards
+	end,
+	Potions = function(player, profile)
+		for _, id in require(game:GetService("ReplicatedStorage").Shared.Config.Luck).Potions do
+			profile.Potions[id] = (profile.Potions[id] or 0) + 1
+		end
+	end,
+	ServerLuck = function()
+		require(script.Parent.BoostService).StartServerEvent()
+	end,
+	Tuft = function(player)
+		require(script.Parent.SummonService).Tuft(player)
+	end,
 	GiveTool = function(player, profile, toolId)
 		if typeof(toolId) == "string" and Tools.ById[toolId] then
 			profile.OwnedToolIds[toolId] = true

@@ -26,7 +26,7 @@ if sources:
 header = '''local M = {}
 local Color3 = { fromRGB = function(...) return {...} end }
 local Random = { new = function(seed)
-    local state = seed % 2147483647
+    local state = (seed or 12345) % 2147483647
     return { NextNumber = function(self)
         state = state * 16807 % 2147483647
         return state / 2147483647
@@ -35,7 +35,8 @@ end }
 '''
 base = ROOT / 'src/ReplicatedStorage/Shared'
 names = ['Config/GameConfig', 'Config/Progression', 'Config/Franchise', 'Config/Crew',
-         'Config/Zones', 'Config/Backpacks', 'Config/Weather', 'GrassBag', 'ProgressionRules']
+         'Config/Zones', 'Config/Backpacks', 'Config/Weather', 'Config/Luck', 'Config/Summons',
+         'Config/SignatureGear', 'Odds', 'GrassBag', 'ProgressionRules', 'LuckRules', 'SummonRules']
 parts = [header]
 for name in names:
     code = (base / (name + '.luau')).read_text()

@@ -8,7 +8,10 @@ local Rules = require(Shared.ProgressionRules)
 local GrassBag = require(Shared.GrassBag)
 local Profiles = require(script.Parent.ProfileService)
 local Bases = require(script.Parent.BaseService)
-local Crew = require(Shared.Config.Crew)
+local CrewSkills = require(Shared.CrewSkills)
+local Boosts = require(script.Parent.BoostService)
+local Summons = require(script.Parent.SummonService)
+local Grass = require(script.Parent.GrassService)
 local Contracts = require(script.Parent.ContractService)
 local Quests = require(script.Parent.QuestService)
 local Plots = require(script.Parent.PlotService)
@@ -53,29 +56,12 @@ local function action(player: Player, name: any, id: any)
 	local profile = Profiles.Get(player)
 	if not profile then return end
 	local message = ""
-	if name == "BuyCrew" then
-		local epoch, shelf = Rules.Shelf(os.time())
-		if profile.MarketEpoch ~= epoch then profile.MarketEpoch = epoch; profile.MarketBought = {} end
-		for _, row in shelf do
-			if row.Id ~= id then continue end
-			local def = Rules.CrewDef(id)
-			local bought = profile.MarketBought[id] or 0
-			if not profile.UnlockedZoneIds[def.Expansion] then message = "Unlock the Crew's expansion first."; break end
-			if bought >= row.Stock then message = "Your stock is sold out until the next restock."; break end
-			if profile.Clovers < row.Price then message = "Not enough Clovers. Complete jobs or keep mowing."; break end
-			local uid = Rules.AddCrew(profile, id)
-			if not uid then message = "Crew roster is full."; break end
-			profile.Clovers -= row.Price
-			profile.MarketBought[id] = bought + 1
-			-- A free slot takes the new hire right away: no trip to the Crew tab.
-			if #profile.EquippedCrew < Rules.CrewSlots(profile) then
-				table.insert(profile.EquippedCrew, uid)
-				message = "Welcome, " .. def.DisplayName .. "! They are mowing with you now."
-			else
-				message = "Welcome, " .. def.DisplayName .. "! Equip them in Crew when a slot is free."
-			end
-			break
-		end
+	if name == "DrinkPotion" then
+		message = Boosts.Drink(player, id)
+	elseif name == "ForgeGear" then
+		local _, text = Rules.ForgeGear(profile, id); message = text
+	elseif name == "AwakenGear" then
+		local _, text = Rules.AwakenGear(profile, id); message = text
 	elseif name == "EquipCrew" then
 		local entry = profile.Crew[id]
 		local index = table.find(profile.EquippedCrew, id)
@@ -121,7 +107,9 @@ local function action(player: Player, name: any, id: any)
 			profile.DailyClaimAt = time; profile.DailyStreak = streak
 			Rules.AwardCoins(profile, Tuning.DailyCoins[streak])
 			profile.Clovers += Tuning.DailyClovers[streak]
-			message = "Day " .. streak .. " reward collected!"
+			local potion = Tuning.DailyPotions[streak]
+			if potion then Boosts.GivePotion(profile, potion, 1) end
+			message = "Day " .. streak .. " reward collected!" .. (if potion then " You got a Luck Potion!" else "")
 		end
 	elseif name == "FranchisePreview" then
 		if Rules.FranchiseAward(profile) <= 0 then message = "Unlock Mega Fields and reach the required run earnings first."
@@ -150,21 +138,64 @@ function ProgressionService.OnCut(player: Player, zoneId: string, amount: number
 	if not profile or amount <= 0 then return end
 	profile.Clovers += amount * Tuning.CloversPerGrass
 	Contracts.OnCut(player, zoneId, amount)
+	-- A shining tuft: a free hero, hatched on screen (SummonService.Tuft).
 	if math.random() < Tuning.DiscoveryChance then
-		local candidates, total = {}, 0
-		for _, def in Crew.List do
-			if def.Expansion == zoneId then
-				total += Tuning.Market[def.Rarity].Chance
-				table.insert(candidates, { Def = def, Until = total })
-			end
-		end
-		local roll = math.random() * total
-		for _, row in candidates do
-			if roll <= row.Until then
-				if Rules.AddCrew(profile, row.Def.Id) then notify(player, "Shining grass! You found " .. row.Def.DisplayName .. ".") end
-				break
-			end
-		end
+		task.spawn(Summons.Tuft, player)
+	end
+end
+
+-- Hero skills (Config/Crew Skill, Shared/CrewSkills): each equipped hero
+-- uses its skill on its own cooldown; Dome / Summon skills keep cutting
+-- for their Duration. Everything is cut through economy.Harvest.
+type SkillState = { Next: number, Until: number, Started: number, NapUntil: number, Origin: Vector3, Facing: Vector3 }
+local skills: { [Player]: { [string]: SkillState } } = {}
+local skillRng = Random.new()
+
+local function castSkill(player: Player, economy, profile, uid: string, def, state: SkillState, power: number, now: number)
+	local skill = def.Skill
+	local circles = CrewSkills.Circles(skill, state.Origin, state.Facing, skillRng, now - state.Started, function(origin, count)
+		return Grass.Nearest(player, origin, count, Tuning.ChainReach, function(zoneId) return profile.UnlockedZoneIds[zoneId] == true end)
+	end)
+	local positions, radii = {}, {}
+	for _, circle in circles do
+		economy.Harvest(player, circle.Position, circle.Radius, power * (skill.Power or 2), 0, false, skill.Variant)
+		table.insert(positions, circle.Position)
+		table.insert(radii, circle.Radius)
+	end
+	if #positions > 0 or skill.Kind == "Dome" or skill.Kind == "Summon" then
+		(remotes.CrewSkill :: RemoteEvent):FireAllClients(player, uid, skill.Kind, positions, radii)
+	end
+end
+
+local function heroTick(player: Player, economy, profile, root: BasePart, index: number, uid: string, now: number)
+	local entry = profile.Crew[uid]
+	local def = entry and Rules.CrewDef(entry.Id)
+	if not def then return end
+	local position = root.Position + Vector3.new(math.cos(index * 2) * Tuning.CrewFollowSpacing, 0, math.sin(index * 2) * Tuning.CrewFollowSpacing)
+	if entry.Mode == "Station" then
+		if not entry.Position or not profile.UnlockedZoneIds[entry.ZoneId] then return end
+		position = Vector3.new(table.unpack(entry.Position))
+	end
+	local power = Rules.CrewPower(profile, entry)
+	skills[player] = skills[player] or {}
+	local state = skills[player][uid]
+	if not state then
+		-- First skill a few seconds after the hero shows up.
+		state = { Next = now + Tuning.FirstSkillDelay, Until = 0, Started = 0, NapUntil = 0, Origin = position, Facing = Vector3.new(0, 0, -1) }
+		skills[player][uid] = state
+	end
+	if now < state.NapUntil then return end
+	economy.Harvest(player, position, Tuning.CrewRadius, power, 0, false)
+	if now >= state.Next then
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		state.Origin, state.Facing = position, if look.Magnitude > 0.01 then look.Unit else Vector3.new(0, 0, -1)
+		state.Started = now
+		state.Until = now + CrewSkills.Lasts(def.Skill)
+		state.Next = now + def.Skill.Cooldown
+		state.NapUntil = now + (def.Skill.Nap or 0)
+		castSkill(player, economy, profile, uid, def, state, power, now)
+	elseif now < state.Until then
+		castSkill(player, economy, profile, uid, def, state, power, now)
 	end
 end
 
@@ -174,7 +205,7 @@ function ProgressionService.Init(folder: Folder, economy)
 	Quests.Init(folder);
 	(folder.GameAction :: RemoteEvent).OnServerEvent:Connect(action)
 	Profiles.OnChanged(function(player) ProgressionService.Tutorial(player) end)
-	Players.PlayerRemoving:Connect(function(player) lastRequest[player] = nil; confirmUntil[player] = nil; checking[player] = nil end)
+	Players.PlayerRemoving:Connect(function(player) lastRequest[player] = nil; confirmUntil[player] = nil; checking[player] = nil; skills[player] = nil end)
 	task.spawn(function()
 		while true do
 			task.wait(Tuning.CrewTickSeconds)
@@ -183,17 +214,9 @@ function ProgressionService.Init(folder: Folder, economy)
 				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 				if not profile or not root or not humanoid or humanoid.Health <= 0 then continue end
+				local now = os.clock()
 				for index, uid in profile.EquippedCrew do
-					local entry = profile.Crew[uid]
-					local def = entry and Rules.CrewDef(entry.Id)
-					if not def then continue end
-					local position = root.Position + Vector3.new(math.cos(index * 2) * Tuning.CrewFollowSpacing, 0, math.sin(index * 2) * Tuning.CrewFollowSpacing)
-					if entry.Mode == "Station" then
-						if not entry.Position or not profile.UnlockedZoneIds[entry.ZoneId] then continue end
-						position = Vector3.new(table.unpack(entry.Position))
-					end
-					local power = def.Power * Tuning.EvolutionPower ^ entry.Evolution * (1 + (profile.FranchiseRanks.crew_engine or 0) * Tuning.CrewPowerPerRank)
-					economy.Harvest(player, position, Tuning.CrewRadius, power, 0, false)
+					heroTick(player, economy, profile, root, index, uid, now)
 				end
 				local automation = (profile.BuffStacks.gardener_helper or 0) + (profile.BuffStacks.mower_drone or 0) + (profile.BuffStacks.robot_crew or 0)
 				if automation > 0 then

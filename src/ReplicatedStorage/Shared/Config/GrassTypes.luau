@@ -22,6 +22,7 @@ export type Look = {
 	Blades: number, -- blades per 4x4 cell
 	Glow: boolean?, -- Neon blades (rare grass shines)
 	Sparkle: Color3?, -- sparkles above the cell (seen from far away)
+	Rainbow: boolean?, -- blades cycle through the rainbow (tag RainbowPiece)
 }
 
 export type GrassType = {
@@ -31,6 +32,9 @@ export type GrassType = {
 	Yield: number, -- grass gained when cut ("next" works it out from values)
 	PatchRadius: number, -- patch size, in cells around the lucky one
 	Look: string?, -- key in Looks (nil = the area's own look / the next area's)
+	Variant: string?, -- cut units are tagged this variant (Weather.VariantMultipliers)
+	LuckRoll: string?, -- Config/Luck Rolls entry that scales the patch chance
+	WeatherBoost: string?, -- Config/Weather id that multiplies the chance (PatchBoost)
 }
 
 local Looks: { [string]: Look } = {
@@ -44,12 +48,16 @@ local Looks: { [string]: Look } = {
 	-- Patch grass.
 	lucky = { Shape = "Clover", Color = Color3.fromRGB(70, 220, 110), Tip = Color3.fromRGB(255, 255, 255), Height = 2.6, Width = 1.3, Blades = 3, Glow = true, Sparkle = Color3.fromRGB(110, 255, 140) },
 	golden = { Shape = "Blade", Color = Color3.fromRGB(255, 200, 50), Tip = Color3.fromRGB(255, 240, 160), Height = 3.6, Width = 0.7, Blades = 5, Glow = true, Sparkle = Color3.fromRGB(255, 214, 70) },
+	rainbow = { Shape = "Blade", Color = Color3.fromRGB(255, 120, 200), Tip = Color3.fromRGB(255, 255, 255), Height = 4.2, Width = 0.8, Blades = 6, Glow = true, Sparkle = Color3.fromRGB(200, 160, 255), Rainbow = true },
 }
 
 local List: { GrassType } = {
 	{ Id = "normal", DisplayName = "Grass", HealthMultiplier = 1, Yield = 1, PatchRadius = 0 },
 	{ Id = "lucky", DisplayName = "Lucky Clover", HealthMultiplier = 1.5, Yield = 4, PatchRadius = 1.5, Look = "lucky" },
-	{ Id = "golden", DisplayName = "Golden Grass", HealthMultiplier = 2.5, Yield = 15, PatchRadius = 1.2, Look = "golden" },
+	-- Golden / Rainbow patch units are tagged golden (x20) / rainbow (x100),
+	-- so one cut is worth about what Yield 15 normal grass was before.
+	{ Id = "golden", DisplayName = "Golden Grass", HealthMultiplier = 2.5, Yield = 1, PatchRadius = 1.2, Look = "golden", Variant = "golden", LuckRoll = "GoldenPatch", WeatherBoost = "golden_sun" },
+	{ Id = "rainbow", DisplayName = "Rainbow Grass", HealthMultiplier = 4, Yield = 1, PatchRadius = 0.8, Look = "rainbow", Variant = "rainbow", LuckRoll = "RainbowPatch", WeatherBoost = "storm" },
 	{ Id = "next", DisplayName = "Rare Grass", HealthMultiplier = 1, Yield = 2, PatchRadius = 2.3 },
 }
 
@@ -59,6 +67,6 @@ for _, def in List do
 end
 
 -- Patch types are rolled rarest first.
-local PatchOrder = { "golden", "lucky", "next" }
+local PatchOrder = { "rainbow", "golden", "lucky", "next" }
 
 return { List = List, ById = ById, Looks = Looks, PatchOrder = PatchOrder }

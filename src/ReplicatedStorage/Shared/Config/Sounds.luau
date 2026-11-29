@@ -92,6 +92,16 @@ Sounds.Effects = {
 	-- Interface ----------------------------------------------------------------
 	-- Every button press (Roblox "UI Bright Click").
 	Click = { Ids = { 15675059323 }, Volume = 0.3, PitchJitter = 0.04, Group = "UI", Cooldown = 0.05, MaxVoices = 2 },
+	-- Hatching (summons): reuses the sounds above, pitched for the moment.
+	RouletteTick = { Ids = { 15675059323 }, Volume = 0.22, Pitch = 1.6, PitchJitter = 0.05, Group = "UI", MaxVoices = 3 },
+	EggWobble = { Ids = { 15674975792, 15675024286 }, Volume = 0.25, Pitch = 0.8, PitchJitter = 0.1, Cooldown = 0.2 },
+	EggCrack = { Ids = { 9118831072, 9114795025 }, Volume = 0.6, Pitch = 0.7, PitchJitter = 0.05 },
+	HatchReveal = { Ids = { 9048750245 }, Volume = 0.45, Group = "Stinger", Cooldown = 0.3 },
+	HatchRare = { Ids = { 1841853310 }, Volume = 0.5, Group = "Stinger", Cooldown = 0.5 },
+	-- Hero skills and rare grass.
+	SkillWhoosh = { Ids = { 15674975792, 15675024286, 15675028888, 15675012262 }, Volume = 0.3, Pitch = 0.8, PitchJitter = 0.1, Cooldown = 0.1 },
+	SkillBoom = { Ids = { 9120957949 }, Volume = 0.5, Pitch = 0.7, Start = 0.25, Length = 0.9, Cooldown = 0.2 },
+	RareCut = { Ids = { 1841853310 }, Volume = 0.35, Pitch = 1.2, Group = "Stinger", Cooldown = 1 },
 } :: { [string]: SoundDef }
 
 -- Tool kinds come from Shared/ToolModels.luau (Kinds).

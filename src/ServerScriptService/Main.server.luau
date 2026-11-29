@@ -58,6 +58,11 @@ local REMOTE_NAMES = {
 	"GrassPatch", -- server -> client: (centers, typeIds, looks) rare patches on this player's lawn ("" = gone)
 	"GrassSync", -- client -> server: ready to draw; send my lawn (patches, cells still cut)
 	"Travel", -- client -> server: (destination) sail from a jetty: "Home" or a zone id
+	"Summon", -- client -> server: (bannerId, count 1|10) hatch heroes with Clovers / tickets
+	"SummonResult", -- server -> client: (results) heroes hatched, for the hatch animation
+	"Forge", -- client -> server: ("Forge" | "Awaken", gearId) Signature Gear at the Dojo
+	"CrewSkill", -- server -> all clients: (player, uid, kind, circles) a hero used its skill
+	"RareCut", -- server -> all clients: (player, typeId, position) Golden / Rainbow grass cut
 }
 
 local remotes = Instance.new("Folder")
@@ -115,14 +120,18 @@ if isLandPlace then
 	ToolArtService.Init() -- tool meshes first: the shop displays use them
 	MapService.BuildIfMissing()
 	MapService.BakeBases() -- a place baked before personal bases existed gets them for this session
+	require(Services.Map.Hatchery).BuildIfMissing() -- the egg hatchery on the home island
 	MapService.BakeJetties() -- same for the islands' boat jetties
 	require(Services.Map.ShopDisplay).Refresh() -- baked displays get the current tool art
 	require(Services.BaseService).Init()
 	GrassService.Init(remotes)
+	require(Services.BoostService).Init()
+	require(Services.HeroRigService).Init()
 	LevelService.Init(remotes)
 	require(Services.HayService).Init(remotes)
 	EconomyService.Init(remotes)
 	ProgressionService.Init(remotes, EconomyService)
+	require(Services.SummonService).Init(remotes, EconomyService)
 	WeatherService.Init(remotes)
 	ToolVisualService.Init()
 	require(Services.ToolBackpackService).Init()

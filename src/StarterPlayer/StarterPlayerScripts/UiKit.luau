@@ -292,24 +292,40 @@ function UiKit.NavTile(parent: Instance, def, callback: () -> ()): TextButton
 	return tile
 end
 
--- 3D thumbnail of a tool (ToolModels), framed on its longest side so long
--- handles and wide mowers both fill the slot (the backpack's tool icons).
-function UiKit.ToolPreview(parent: Instance, toolId: string): ViewportFrame
-	local ToolModels = require(game:GetService("ReplicatedStorage").Shared.ToolModels)
+-- 3D thumbnail of any model, framed on its longest side from `direction`
+-- (tools, heroes, eggs). Returns the frame and its camera.
+function UiKit.ModelPreview(parent: Instance, model: Model, direction: Vector3?, distance: number?): (ViewportFrame, Camera)
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Preview"; view.BackgroundTransparency = 1
 	view.Ambient = Color3.fromRGB(200, 200, 200); view.LightDirection = Vector3.new(-1, -1, -1)
 	view.Parent = parent
-	local model = ToolModels.Build(toolId)
 	model.Parent = view
 	local camera = Instance.new("Camera")
 	local cf, size = model:GetBoundingBox()
 	local radius = math.max(size.X, size.Y, size.Z) / 2
 	camera.FieldOfView = 40
-	camera.CFrame = CFrame.lookAt(cf.Position + Vector3.new(1, 0.7, 1).Unit * radius * 2.7, cf.Position)
+	camera.CFrame = CFrame.lookAt(cf.Position + (direction or Vector3.new(1, 0.7, 1)).Unit * radius * (distance or 2.7), cf.Position)
 	camera.Parent = view
 	view.CurrentCamera = camera
-	return view
+	return view, camera
+end
+
+-- 3D thumbnail of a tool (ToolModels): the backpack's tool icons.
+function UiKit.ToolPreview(parent: Instance, toolId: string): ViewportFrame
+	local ToolModels = require(game:GetService("ReplicatedStorage").Shared.ToolModels)
+	return (UiKit.ModelPreview(parent, ToolModels.Build(toolId)))
+end
+
+-- 3D portrait of a hero (HeroModels), from the front.
+function UiKit.HeroPreview(parent: Instance, heroId: string, shiny: boolean?): ViewportFrame
+	local HeroModels = require(game:GetService("ReplicatedStorage").Shared.HeroModels)
+	local model = HeroModels.Get(heroId, shiny) :: Model
+	return (UiKit.ModelPreview(parent, model, Vector3.new(0.35, 0.25, -1), 2.2))
+end
+
+-- Color of a rarity (Common .. Secret).
+function UiKit.RarityColor(rarity: string): Color3
+	return Interface.Backpack.Rarity[rarity] or T.TextMuted
 end
 
 -- Screen-height scale for HUD pieces sized in board pixels.

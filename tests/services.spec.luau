@@ -56,8 +56,9 @@ Progression.Tutorial(player)
 check(profiles[player].TutorialStep == 3 and profiles[player].Coins == 40, "real physical sale advances selling objective")
 -- Unknown/malformed messages cannot mutate currency or grant Crew.
 local before = profiles[player].Coins
-remotes.GameAction.OnServerEvent:Fire(player, {}, "garden_snail")
-remotes.GameAction.OnServerEvent:Fire(player, "BuyCrew", {})
+remotes.GameAction.OnServerEvent:Fire(player, {}, "dekku")
+remotes.GameAction.OnServerEvent:Fire(player, "BuyCrew", "dekku")
+remotes.GameAction.OnServerEvent:Fire(player, "ForgeGear", {})
 check(profiles[player].Coins == before and next(profiles[player].Crew) == nil, "malformed remote arguments do not mutate inventory")
 remotes.GameAction.OnServerEvent:Fire(player, "FranchiseConfirm", "")
 check(profiles[player].Franchises == 0, "confirmation without a fresh offer cannot reset progression")
