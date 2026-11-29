@@ -34,10 +34,10 @@ local function makeLabel(name: string, position: UDim2, size: UDim2): TextLabel
 	label.Position = position
 	label.Size = size
 	label.BackgroundTransparency = 1
-	label.TextColor3 = Ui.Theme.Text
+	label.TextColor3 = Ui.Theme.HudText
 	label.FontFace = Ui.Font
-	Ui.FitText(label, 14, 18)
-	Ui.Stroke(label, 2, Ui.Theme.TextDark)
+	Ui.FitText(label, 14, 20)
+	Ui.Outline(label, 20)
 	label.Text = name
 	label.Parent = gui
 	return label
@@ -49,10 +49,9 @@ toolLabel.Position = UDim2.new(1, -12, 1, -58)
 local notifyLabel = makeLabel("", UDim2.new(0.5, -250, 0, 10), UDim2.new(0, 500, 0, 40))
 notifyLabel.BackgroundTransparency = 1
 notifyLabel.AnchorPoint = Vector2.new(0.5, 0)
--- Under the Company Level bar (top center; on phones under the pill row
--- and the bar).
+-- Top center, under the banner slot (on phones under the readout row).
 local function placeNotify()
-	notifyLabel.Position = UDim2.new(0.5, 0, 0, if Ui.IsCompact(gui.AbsoluteSize) then Ui.Hud.CompactNotifyTop else 84)
+	notifyLabel.Position = UDim2.new(0.5, 0, 0, if Ui.IsCompact(gui.AbsoluteSize) then Ui.Hud.CompactNotifyTop else Ui.Hud.NotifyTop)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeNotify)
 placeNotify()

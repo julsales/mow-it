@@ -1,5 +1,5 @@
 --!strict
--- Daily Rewards page (board 3): the "welcome back" card when the yard or
+-- Daily Rewards page (UI v4): the "welcome back" card when the yard or
 -- the Crew worked while the player was away, the gift header, a week of
 -- day tiles (today in green), today's Coins/Clovers with the collect
 -- button, then the crew's offline harvest card.
@@ -69,20 +69,23 @@ function Rewards.Render(parent: Instance, profile, send)
 	local ready, day, nextAt = Rules.DailyStatus(profile, os.time())
 	if profile.AwayReport then away(parent, profile.AwayReport, send) end
 
+	-- Phones skip the greeting so the week and the collect button fit without scrolling.
+	local compact = Ui.IsCompact(workspace.CurrentCamera.ViewportSize)
 	local hero = block(parent, "DailyHarvest", 1, 104)
+	hero.Visible = not compact
 	local gift = Ui.Icon(hero, Images.Rewards, 100)
 	gift.Position = UDim2.fromOffset(10, 0)
 	local heading = Ui.Heading(hero, if ready then "Your daily harvest" else "See you tomorrow!", 29)
 	heading.Position = UDim2.fromOffset(132, 14); heading.Size = UDim2.new(1, -140, 0, 36)
 	Ui.FitText(heading, 18, 29)
-	local line = Ui.Heading(hero, if ready then "A little thank-you for tending your lawn." else "Today's gift is collected. Keep your streak growing.", 16)
+	local line = Ui.Text(hero, if ready then "A little thank-you for tending your lawn." else "Today's gift is collected. Keep your streak growing.", 16, T.TextMuted)
 	line.Position = UDim2.fromOffset(132, 54); line.Size = UDim2.new(1, -140, 0, 40)
 	line.TextYAlignment = Enum.TextYAlignment.Top
 
 	local week = block(parent, "Week", 2, H.RewardTile.Y)
 	local grid = Instance.new("UIGridLayout")
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	grid.Parent = week
 	for index, coins in Tuning.DailyCoins do
 		local today = index == day
@@ -100,23 +103,24 @@ function Rewards.Render(parent: Instance, profile, send)
 	end
 	local function arrange()
 		local width = Ui.LocalWidth(week)
+		-- The week always spans the page: seven equal tiles, or 4 + 3 when narrow.
 		local columns = if width >= 7 * (H.RewardTile.X + 4) then #Tuning.DailyCoins else 4
 		local rows = math.ceil(#Tuning.DailyCoins / columns)
-		local cell = math.min(H.RewardTile.X, (width - (columns - 1) * 8) / columns)
+		local cell = math.floor((width - (columns - 1) * 10) / columns)
 		grid.CellSize = UDim2.fromOffset(cell, H.RewardTile.Y)
-		grid.CellPadding = UDim2.fromOffset(8, 8)
+		grid.CellPadding = UDim2.fromOffset(10, 10)
 		grid.FillDirectionMaxCells = columns
-		week.Size = UDim2.new(1, -4, 0, rows * H.RewardTile.Y + (rows - 1) * 8)
+		week.Size = UDim2.new(1, -4, 0, rows * H.RewardTile.Y + (rows - 1) * 10)
 	end
 	week:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrange)
 	arrange()
 
-	local claimRow = block(parent, "Claim", 3, 52)
+	local claimRow = block(parent, "Claim", 3, 58)
 	amount(claimRow, Images.Coin, Format.Number(Tuning.DailyCoins[day]), T.Coins, 4)
 	amount(claimRow, Images.Clover, tostring(Tuning.DailyClovers[day]), T.Clovers, 120)
 	local claim = Ui.Button(claimRow, "ClaimDaily", "COLLECT TODAY'S GIFT", function() if ready then send("Daily") end end, "Green")
-	claim.AnchorPoint = Vector2.new(1, 0.5); claim.Position = UDim2.new(1, -4, 0.5, 0)
-	claim.Size = UDim2.new(1, -250, 0, 48)
+	claim.AnchorPoint = Vector2.new(1, 0.5); claim.Position = UDim2.new(1, 0, 0.5, 0)
+	claim.Size = UDim2.new(1, -250, 0, 52)
 	if not ready then
 		Ui.Paint(claim, "Disabled", "NEXT GIFT IN " .. math.max(1, math.ceil((nextAt - os.time()) / 3600)) .. "H")
 	end
@@ -124,17 +128,17 @@ function Rewards.Render(parent: Instance, profile, send)
 	local waiting = profile.OfflineGrass > 0
 	local offline = Ui.Surface(parent, T.Card, T.CardStroke, 14)
 	offline.Name = "OfflineHarvest"; offline.LayoutOrder = 4
-	offline.Size = UDim2.new(1, -4, 0, 148)
+	offline.Size = UDim2.new(1, -4, 0, 152)
 	local grass = Ui.Icon(offline, Images.Grass, 100)
 	grass.AnchorPoint = Vector2.new(0, 0.5); grass.Position = UDim2.new(0, 14, 0.5, 0)
 	local title = Ui.Heading(offline, "Your crew's harvest", 23)
 	title.Position = UDim2.fromOffset(136, 20); title.Size = UDim2.new(1, -150, 0, 30)
 	Ui.FitText(title, 16, 23)
-	local detail = Ui.Heading(offline, if waiting then Format.Number(profile.OfflineGrass) .. " grass gathered while you were away." else "No offline harvest waiting.", 16)
+	local detail = Ui.Text(offline, if waiting then Format.Number(profile.OfflineGrass) .. " grass gathered while you were away." else "No offline harvest waiting.", 16)
 	detail.Position = UDim2.fromOffset(136, 54); detail.Size = UDim2.new(1, -150, 0, 24)
 	Ui.FitText(detail, 12, 16)
 	local collect = Ui.Button(offline, "CollectOffline", "COLLECT GRASS", function() if waiting then send("CollectOffline") end end, if waiting then "Green" else "Muted")
-	collect.Position = UDim2.fromOffset(136, 90); collect.Size = UDim2.new(1, -170, 0, 40)
+	collect.Position = UDim2.fromOffset(136, 88); collect.Size = UDim2.new(1, -152, 0, 48)
 	if not waiting then Ui.Paint(collect, "Muted", nil, false) end
 end
 

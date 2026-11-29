@@ -38,16 +38,17 @@ local banner = Instance.new("TextLabel")
 banner.AnchorPoint = Vector2.new(0.5, 0)
 Ui.BannerSlot(gui, banner)
 banner.Size = UDim2.fromOffset(340, 56)
-banner.BackgroundColor3 = Color3.fromRGB(200, 60, 40)
-banner.TextColor3 = Color3.new(1, 1, 1)
-banner.Font = Enum.Font.GothamBlack
+banner.BackgroundColor3 = Ui.Theme.Badge
+banner.TextColor3 = Ui.Theme.HudText
+banner.FontFace = Ui.Font
 banner.TextScaled = true
 banner.Text = "STORAGE FULL! Go unload"
 banner.Parent = gui
 do
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
-	corner.Parent = banner
+	Ui.Corner(banner, Ui.Theme.Radius.Medium)
+	local border = Ui.Stroke(banner, Ui.Theme.Line.Heavy)
+	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	Ui.Outline(banner, 22)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop = UDim.new(0, 8)
 	pad.PaddingBottom = UDim.new(0, 8)

@@ -1,8 +1,8 @@
 --!strict
--- Roblox's classic hotbar and backpack, rebuilt so it can match the HUD:
--- same layout and behaviour (numbered slots, 1-9 to hold or put away,
--- ` or + for the backpack, search box), a little bluer, with 3D tool
--- icons (UiKit.ToolPreview) and filters for Tools and Crew. The core
+-- Roblox's classic hotbar and backpack, rebuilt in the HUD's look (UI v4):
+-- same behaviour (numbered slots, 1-9 to hold or put away, ` or the
+-- backpack slot for the inventory, search box), drawn tool icons
+-- (UiKit.ToolIcon) and filters for Tools and Crew. The core
 -- backpack is turned off. Tools are the real Roblox Tools that
 -- ToolBackpackService puts in the Backpack; holding one equips it.
 local Players = game:GetService("Players")
@@ -35,7 +35,7 @@ local gui = Ui.LocalGui("ClassicBackpack", 3)
 local root = Instance.new("Frame")
 root.Name = "Root"; root.BackgroundTransparency = 1
 root.AnchorPoint = Vector2.new(0.5, 1); root.Position = UDim2.new(0.5, 0, 1, -B.Bottom)
-root.Size = UDim2.fromOffset(B.Inventory.X, B.Inventory.Y + B.Slot + 12)
+root.Size = UDim2.fromOffset(B.Inventory.X, B.Inventory.Y + B.Slot + 22)
 root.Parent = gui
 Ui.AutoScale(gui, root)
 
@@ -50,45 +50,58 @@ hotbarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 hotbarLayout.Padding = UDim.new(0, B.Gap); hotbarLayout.SortOrder = Enum.SortOrder.LayoutOrder
 hotbarLayout.Parent = hotbar
 
--- Inventory panel, above the hotbar like the classic one.
-local inventory = Instance.new("Frame")
+-- Inventory panel above the hotbar: a small window in the HUD's look
+-- (brown header, close button, filter tabs and search in one row).
+local inventory = Ui.Surface(root, T.Surface, T.SurfaceStroke, T.Radius.Large, T.Line.Heavy)
 inventory.Name = "Inventory"; inventory.Visible = false
-inventory.BackgroundColor3 = T.Surface; inventory.BackgroundTransparency = B.PanelTransparency
-inventory.AnchorPoint = Vector2.new(0.5, 1); inventory.Position = UDim2.new(0.5, 0, 1, -B.Slot - 10)
+inventory.AnchorPoint = Vector2.new(0.5, 1); inventory.Position = UDim2.new(0.5, 0, 1, -B.Slot - 22)
 inventory.Size = UDim2.fromOffset(B.Inventory.X, B.Inventory.Y)
-inventory.Parent = root
-Ui.Corner(inventory, B.Radius)
-Ui.Stroke(inventory, 2, T.SurfaceStroke)
-local search = Instance.new("TextBox")
-search.Name = "Search"; search.PlaceholderText = "Search"; search.Text = ""; search.ClearTextOnFocus = false
-search.FontFace = Ui.FontBold; search.TextSize = 15; search.TextColor3 = T.Text; search.PlaceholderColor3 = T.TextMuted
-search.TextXAlignment = Enum.TextXAlignment.Left
-search.BackgroundColor3 = T.Card; search.BackgroundTransparency = 0
-search.Position = UDim2.fromOffset(B.FilterWidth + 20, 10); search.Size = UDim2.new(1, -B.FilterWidth - 30, 0, 32)
-search.Parent = inventory
-Ui.Corner(search, 6); Ui.Stroke(search, 1.5, T.CardStroke)
-local searchPad = Instance.new("UIPadding"); searchPad.PaddingLeft = UDim.new(0, 10); searchPad.Parent = search
+local header = Ui.Surface(inventory, T.Headers.Backpack, nil, T.Radius.Large)
+header.Name = "Header"; header.Size = UDim2.new(1, 0, 0, B.Header)
+local square = Instance.new("Frame")
+square.Name = "Square"; square.BorderSizePixel = 0; square.BackgroundColor3 = T.Headers.Backpack
+square.Position = UDim2.fromScale(0, 0.5); square.Size = UDim2.fromScale(1, 0.5); square.Parent = header
+local rule = Instance.new("Frame")
+rule.Name = "Rule"; rule.BorderSizePixel = 0; rule.BackgroundColor3 = T.Outline
+rule.AnchorPoint = Vector2.new(0, 1); rule.Position = UDim2.fromScale(0, 1); rule.Size = UDim2.new(1, 0, 0, T.Line.Heavy); rule.Parent = header
+local headerIcon = Ui.Icon(header, Images.Backpack, 44)
+headerIcon.AnchorPoint = Vector2.new(0, 0.5); headerIcon.Position = UDim2.new(0, 12, 0.5, -2); headerIcon.ZIndex = 2
+local headerTitle = Ui.OutlinedText(header, "BACKPACK", 24)
+headerTitle.AnchorPoint = Vector2.new(0, 0.5); headerTitle.Position = UDim2.new(0, 64, 0.5, -2); headerTitle.ZIndex = 2
+local refreshLater: () -> ()
+local closeInventory = Ui.CloseButton(header, 44, function() inventory.Visible = false; refreshLater() end)
+closeInventory.AnchorPoint = Vector2.new(1, 0.5); closeInventory.Position = UDim2.new(1, -8, 0.5, -2); closeInventory.ZIndex = 2
 local filterRow = Instance.new("Frame")
 filterRow.Name = "Filters"; filterRow.BackgroundTransparency = 1
-filterRow.Position = UDim2.fromOffset(10, 10); filterRow.Size = UDim2.new(0, B.FilterWidth, 1, -20)
+filterRow.Position = UDim2.fromOffset(14, B.Header + 12); filterRow.Size = UDim2.fromOffset(#B.Filters * 108, B.FilterHeight)
 filterRow.Parent = inventory
 local filterLayout = Instance.new("UIListLayout")
-filterLayout.FillDirection = Enum.FillDirection.Vertical; filterLayout.Padding = UDim.new(0, 6)
+filterLayout.FillDirection = Enum.FillDirection.Horizontal; filterLayout.Padding = UDim.new(0, 8)
 filterLayout.SortOrder = Enum.SortOrder.LayoutOrder; filterLayout.Parent = filterRow
+local search = Instance.new("TextBox")
+search.Name = "Search"; search.PlaceholderText = "Search"; search.Text = ""; search.ClearTextOnFocus = false
+search.FontFace = Ui.FontBold; search.TextSize = 16; search.TextColor3 = T.Text; search.PlaceholderColor3 = T.TextMuted
+search.TextXAlignment = Enum.TextXAlignment.Left
+search.BackgroundColor3 = T.Card
+search.Position = UDim2.fromOffset(14 + #B.Filters * 108 + 4, B.Header + 12)
+search.Size = UDim2.new(1, -(14 + #B.Filters * 108 + 4) - 14, 0, B.FilterHeight)
+search.Parent = inventory
+Ui.Corner(search, T.Radius.Medium); Ui.Stroke(search, T.Line.Regular, T.CardStroke)
+local searchPad = Instance.new("UIPadding"); searchPad.PaddingLeft = UDim.new(0, 12); searchPad.Parent = search
 local grid = Instance.new("ScrollingFrame")
 grid.Name = "Grid"; grid.BackgroundTransparency = 1; grid.BorderSizePixel = 0
-grid.Position = UDim2.fromOffset(B.FilterWidth + 20, 52); grid.Size = UDim2.new(1, -B.FilterWidth - 24, 1, -60)
+grid.Position = UDim2.fromOffset(10, B.Header + B.FilterHeight + 22); grid.Size = UDim2.new(1, -16, 1, -(B.Header + B.FilterHeight + 30))
 grid.AutomaticCanvasSize = Enum.AutomaticSize.Y; grid.CanvasSize = UDim2.new()
-grid.ScrollBarThickness = 4; grid.ScrollBarImageColor3 = B.Selected
+grid.ScrollBarThickness = 6; grid.ScrollBarImageColor3 = T.Outline; grid.ScrollBarImageTransparency = 0.35
 grid.Parent = inventory
 local gridLayout = Instance.new("UIGridLayout")
-gridLayout.CellSize = UDim2.fromOffset(B.Card.X, B.Card.Y); gridLayout.CellPadding = UDim2.fromOffset(B.Gap + 3, B.Gap + 3)
-local gridPad = Instance.new("UIPadding") -- room for the 3 px selected rim
-gridPad.PaddingLeft = UDim.new(0, 4); gridPad.PaddingTop = UDim.new(0, 4); gridPad.PaddingRight = UDim.new(0, 4)
+gridLayout.CellSize = UDim2.fromOffset(B.Card.X, B.Card.Y); gridLayout.CellPadding = UDim2.fromOffset(B.Gap, B.Gap)
+local gridPad = Instance.new("UIPadding") -- room for the cells' outlines
+gridPad.PaddingLeft = UDim.new(0, 4); gridPad.PaddingTop = UDim.new(0, 4); gridPad.PaddingRight = UDim.new(0, 8); gridPad.PaddingBottom = UDim.new(0, 8)
 gridPad.Parent = grid
 gridLayout.SortOrder = Enum.SortOrder.LayoutOrder; gridLayout.Parent = grid
 
-local tooltip = Ui.OutlinedText(root, "", 14)
+local tooltip = Ui.OutlinedText(root, "", 15)
 tooltip.Name = "Tooltip"; tooltip.Visible = false; tooltip.AnchorPoint = Vector2.new(0.5, 1); tooltip.ZIndex = 5
 
 local filter = "All"
@@ -107,32 +120,30 @@ local function activate(item: Item)
 	end
 end
 
--- One classic slot: dark rounded square, number in the corner, the icon,
--- a cyan rim when held/equipped.
+-- One slot: cream rounded square with an ink outline, number in the
+-- corner, the item's drawn icon; green when held/equipped.
 -- Backpack cells (labeled) are taller and show the name under the icon.
 local function slot(parent: Instance, item: Item, number: number?, order: number, labeled: boolean?): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = item.Key; button.Text = ""; button.LayoutOrder = order; button.AutoButtonColor = true
-	button.BackgroundColor3 = B.Fill; button.BackgroundTransparency = B.FillTransparency
+	button.BackgroundColor3 = if item.Selected then T.TileActive else T.Card
 	button.Size = if labeled then UDim2.fromOffset(B.Card.X, B.Card.Y) else UDim2.fromOffset(B.Slot, B.Slot)
-	button.ClipsDescendants = true
 	button.Parent = parent
 	Ui.Corner(button, B.Radius)
-	local rim = Ui.Stroke(button, 1.5, if item.Selected then B.Selected elseif item.Rarity then B.Rarity[item.Rarity] else B.SlotStroke)
-	rim.Thickness = if item.Selected then 3 else 1.5
-	local icon: GuiObject = if item.ToolId then Ui.ToolPreview(button, item.ToolId) else Ui.Icon(button, Images.Crew, 0)
-	icon.Position = UDim2.fromOffset(4, 4)
-	icon.Size = if labeled then UDim2.new(1, -8, 0, B.Card.X - 8) else UDim2.new(1, -8, 1, -8)
+	Ui.Stroke(button, T.Line.Regular, T.Outline)
+	local icon: GuiObject = if item.ToolId then Ui.ToolIcon(button, item.ToolId) else Ui.Icon(button, Images.Crew, 0)
+	icon.Position = UDim2.fromOffset(6, 6)
+	icon.Size = if labeled then UDim2.new(1, -12, 0, B.Card.X - 16) else UDim2.new(1, -12, 1, -12)
 	if labeled then
-		local name = Ui.Heading(button, item.Name, 12)
+		local name = Ui.Heading(button, item.Name, 12, if item.Rarity then B.Rarity[item.Rarity] else T.Text)
 		name.Name = "Label"; name.TextXAlignment = Enum.TextXAlignment.Center
 		name.TextYAlignment = Enum.TextYAlignment.Center
-		name.Position = UDim2.fromOffset(3, B.Card.X - 4); name.Size = UDim2.new(1, -6, 1, -B.Card.X + 2)
+		name.Position = UDim2.fromOffset(4, B.Card.X - 12); name.Size = UDim2.new(1, -8, 1, -B.Card.X + 8)
 		Ui.FitText(name, 8, 12)
 	end
 	if number then
 		local key = Ui.Heading(button, tostring(number), 13)
-		key.Name = "Key"; key.Position = UDim2.fromOffset(5, 2); key.Size = UDim2.fromOffset(14, 16)
+		key.Name = "Key"; key.Position = UDim2.fromOffset(6, 3); key.Size = UDim2.fromOffset(14, 16); key.ZIndex = 2
 	end
 	button.MouseEnter:Connect(function()
 		tooltip.Text = item.Name; tooltip.Visible = true
@@ -183,19 +194,19 @@ local filterButtons: { [string]: TextButton } = {}
 for index, name in B.Filters do
 	local button = Ui.Button(filterRow, name, string.upper(name), function() filter = name; refresh() end, "Muted")
 	button.LayoutOrder = index
-	button.Size = UDim2.new(1, 0, 0, B.FilterHeight)
-	local text = button:FindFirstChildOfClass("UITextSizeConstraint")
-	if text then text.MaxTextSize = 12 end
+	button.Size = UDim2.fromOffset(100, B.FilterHeight)
 	filterButtons[name] = button
 end
 
--- The classic + slot at the end of the hotbar opens the backpack.
+-- The backpack slot at the end of the hotbar opens the inventory.
 local more = Instance.new("TextButton")
-more.Name = "Open"; more.Text = "+"; more.FontFace = Ui.Font; more.TextSize = 30; more.TextColor3 = T.Text
-more.BackgroundColor3 = B.Fill; more.BackgroundTransparency = B.FillTransparency; more.LayoutOrder = 99
+more.Name = "Open"; more.Text = ""
+more.BackgroundColor3 = T.Headers.Backpack; more.LayoutOrder = 99
 more.Size = UDim2.fromOffset(B.Slot, B.Slot); more.Parent = hotbar
 Ui.Corner(more, B.Radius)
-local moreRim = Ui.Stroke(more, 1.5, B.SlotStroke)
+Ui.Stroke(more, T.Line.Regular, T.Outline)
+local moreIcon = Ui.Icon(more, Images.Backpack, 0)
+moreIcon.Position = UDim2.fromOffset(7, 7); moreIcon.Size = UDim2.new(1, -14, 1, -14)
 more.Activated:Connect(function() inventory.Visible = not inventory.Visible; refresh() end)
 
 refresh = function()
@@ -206,12 +217,10 @@ refresh = function()
 	hotbarItems = table.move(tools, math.max(1, #tools - B.HotbarSlots + 1), #tools, 1, {})
 	for _, child in hotbar:GetChildren() do if child:IsA("TextButton") and child ~= more then child:Destroy() end end
 	for index, item in hotbarItems do slot(hotbar, item, index, index) end
-	moreRim.Color = if inventory.Visible then B.Selected else B.SlotStroke
-	moreRim.Thickness = if inventory.Visible then 3 else 1.5
-	more.Text = if inventory.Visible then "–" else "+"
+	more.BackgroundColor3 = if inventory.Visible then Ui.Theme.Buttons.Gold.Fill else T.Headers.Backpack
 	if not inventory.Visible then return end
 	for name, button in filterButtons do
-		Ui.Paint(button, if name == filter then "Blue" else "Muted")
+		Ui.PaintTab(button, name == filter)
 	end
 	for _, child in grid:GetChildren() do if child:IsA("GuiObject") then child:Destroy() end end
 	local items = {}
@@ -249,4 +258,5 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if index and hotbarItems[index] then activate(hotbarItems[index]) end
 	if input.KeyCode == Enum.KeyCode.Backquote then inventory.Visible = not inventory.Visible; refresh() end
 end)
+refreshLater = function() refresh() end
 refresh()

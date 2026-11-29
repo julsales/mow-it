@@ -35,7 +35,7 @@ local function send(command: string, argument: any?)
 end
 
 local gui = Ui.LocalGui("AdminPanel", 50)
-local window = Ui.Window(gui, "AdminWindow", "Admin", Ui.Images.Coin)
+local window = Ui.Window(gui, "AdminWindow", "ADMIN", Ui.Images.Automation, T.Headers.Admin)
 window.SetSubtitle("Test tools: everything here changes only your save. F2 opens and closes.")
 window.SetTabs(true)
 
@@ -54,7 +54,9 @@ end
 local toggle = Ui.Button(gui, "AdminToggle", "ADMIN", open, "Muted")
 toggle.AnchorPoint = Vector2.new(1, 1)
 toggle.Position = UDim2.new(1, -12, 1, -96)
-toggle.Size = UDim2.fromOffset(92, 40)
+toggle.Size = UDim2.fromOffset(104, 48)
+-- Out of the way while any menu is open.
+Ui.MenuChanged:Connect(function(open) toggle.Visible = not open end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.F2 then
@@ -108,19 +110,19 @@ pages.Tools = function()
 	search.Size = UDim2.new(1, -4, 0, 40)
 	Ui.Corner(search, 10)
 	search.Parent = body
-	local list = grid(2, Vector2.new(150, 150))
+	local list = Ui.Grid(body, "Grid", 2, 150, 172).Frame
 	local cards: { [string]: GuiObject } = {}
 	for i, def in Tools.List do
 		local card = Ui.Surface(list, T.Card, T.CardStroke, 12)
 		card.Name = def.Id; card.LayoutOrder = i
-		local preview = Ui.ToolPreview(card, def.Id)
+		local preview = Ui.ToolIcon(card, def.Id)
 		preview.Position = UDim2.fromOffset(6, 4); preview.Size = UDim2.new(1, -12, 0, 92)
 		local name = Ui.Text(card, def.DisplayName, 14)
 		name.TextXAlignment = Enum.TextXAlignment.Center
 		name.Position = UDim2.fromOffset(4, 96); name.Size = UDim2.new(1, -8, 0, 20)
 		Ui.FitText(name, 9, 14)
 		local give = Ui.Button(card, "Equip", "EQUIP", function() send("GiveTool", def.Id) end, "Green")
-		give.Position = UDim2.new(0, 8, 1, -34); give.Size = UDim2.new(1, -16, 0, 28)
+		give.Position = UDim2.new(0, 8, 1, -52); give.Size = UDim2.new(1, -16, 0, 44)
 		cards[def.Id] = card
 	end
 	search:GetPropertyChangedSignal("Text"):Connect(function()
@@ -164,7 +166,7 @@ function show(name: string)
 	current = name
 	clear()
 	for tabName, tab in tabs do
-		Ui.Paint(tab, if tabName == name then "Blue" else "Muted")
+		Ui.PaintTab(tab, tabName == name)
 	end
 	pages[name]()
 end

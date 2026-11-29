@@ -1,5 +1,5 @@
 --!strict
--- Quests page (board 4). One card per neighbor in three states:
+-- Quests page (UI v4). One card per neighbor in three states:
 -- new contact (Show route), known contact (Accept job, rewards) and the
 -- running job (progress, time left). A red "!" marks a job you can take.
 local Shared = game:GetService("ReplicatedStorage").Shared
@@ -11,8 +11,8 @@ local Client = require(script.Parent:WaitForChild("QuestClient"))
 local Ui = require(script.Parent:WaitForChild("UiKit"))
 local T, Images = Ui.Theme, Ui.Images
 local Journal = {}
-local CARD_HEIGHT = 268
-local TWO_COLUMNS = 520
+local CARD_HEIGHT = 276
+local CARD_MIN_WIDTH = 290
 
 local function line(parent: Instance, value: string, y: number, size: number?, color: Color3?): TextLabel
 	local label = Ui.Heading(parent, value, size or 16, color)
@@ -40,6 +40,7 @@ function Journal.Render(parent: Instance, profile, send, leave)
 	local layout = Instance.new("UIGridLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.CellPadding = UDim2.fromOffset(16, 16)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.Parent = grid
 	local job = Client.Job()
 	local active = job.Id
@@ -52,7 +53,7 @@ function Journal.Render(parent: Instance, profile, send, leave)
 		local known = profile.KnownQuestContacts[contact.Id] == true
 		local running = active == contact.Id
 		local zone = Zones.ById[contact.ZoneId].DisplayName
-		local card = Ui.Surface(grid, T.Surface, T.QuestStroke, 16)
+		local card = Ui.Surface(grid, T.Card, T.QuestStroke, T.Radius.Large - 4)
 		card.Name = contact.Id; card.LayoutOrder = index
 		local icon = Ui.Icon(card, Images.Quests, 62)
 		icon.Position = UDim2.fromOffset(14, 10)
@@ -61,7 +62,7 @@ function Journal.Render(parent: Instance, profile, send, leave)
 		Ui.FitText(title, 14, 21)
 		if not running and active == "" and rest == 0 then
 			local alert = Ui.AlertBadge(card)
-			alert.AnchorPoint = Vector2.new(1, 0); alert.Position = UDim2.new(1, -18, 0, 6)
+			alert.AnchorPoint = Vector2.new(1, 0); alert.Position = UDim2.new(1, 9, 0, -9)
 		end
 		local goal = "Mow " .. Format.Number(def.GrassTarget) .. " grass in " .. zone .. "."
 		if running then
@@ -107,7 +108,8 @@ function Journal.Render(parent: Instance, profile, send, leave)
 		end
 	end
 	local function arrange()
-		local columns = if Ui.LocalWidth(grid) >= TWO_COLUMNS then 2 else 1
+		-- As many cards per row as fit, at most three; they share the width.
+		local columns = math.clamp(math.floor(Ui.LocalWidth(grid) / CARD_MIN_WIDTH), 1, 3)
 		layout.CellSize = UDim2.new(1 / columns, -16 * (columns - 1) / columns, 0, CARD_HEIGHT)
 		local rows = math.max(1, math.ceil(count / columns))
 		grid.Size = UDim2.new(1, -4, 0, rows * CARD_HEIGHT + (rows - 1) * 16)
