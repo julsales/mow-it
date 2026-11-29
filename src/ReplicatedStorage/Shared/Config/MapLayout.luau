@@ -75,7 +75,7 @@ local MapLayout = {
 			Props = { "Planters", "Mailbox" },
 			ShopAt = "House", -- the home island: the personal bases stand around it (Config/Bases)
 			Trees = 16,
-			Patches = { lucky = 0.002, golden = 0.0006, next = 0.0024 },
+			Patches = { lucky = 0.002, golden = 0.0006, rainbow = 0.000075, next = 0.0024 },
 		},
 		backyard = {
 			Radius = 92,
@@ -85,7 +85,7 @@ local MapLayout = {
 			Lawns = { Rim = 22, Holes = 2 },
 			Props = { "Pond", "Planters", "Shed" },
 			Trees = 30,
-			Patches = { lucky = 0.0025, golden = 0.0008, next = 0.0024 },
+			Patches = { lucky = 0.0025, golden = 0.0008, rainbow = 0.0001, next = 0.0024 },
 		},
 		sunny_farm = {
 			Radius = 114,
@@ -95,7 +95,7 @@ local MapLayout = {
 			Lawns = { Rim = 22, Holes = 2 },
 			Props = { "Barn", "Silo", "Hay" },
 			Trees = 36,
-			Patches = { lucky = 0.0025, golden = 0.0008, next = 0.0021 },
+			Patches = { lucky = 0.0025, golden = 0.0008, rainbow = 0.0001, next = 0.0021 },
 		},
 		big_ranch = {
 			Radius = 136,
@@ -105,7 +105,7 @@ local MapLayout = {
 			Lawns = { Rim = 22, Holes = 3 },
 			Props = { "RanchHouse", "WaterTower", "Hay" },
 			Trees = 42,
-			Patches = { lucky = 0.003, golden = 0.001, next = 0.0018 },
+			Patches = { lucky = 0.003, golden = 0.001, rainbow = 0.000125, next = 0.0018 },
 		},
 		golf_estate = {
 			Radius = 158,
@@ -115,7 +115,7 @@ local MapLayout = {
 			Lawns = { Rim = 22, Holes = 3 },
 			Props = { "Mansion", "PuttingGreen", "Bunker", "Bunker" },
 			Trees = 48,
-			Patches = { lucky = 0.003, golden = 0.0012, next = 0.0018 },
+			Patches = { lucky = 0.003, golden = 0.0012, rainbow = 0.00015, next = 0.0018 },
 		},
 		mega_fields = {
 			Radius = 178,
@@ -125,7 +125,7 @@ local MapLayout = {
 			Lawns = { Rim = 22, Holes = 3 },
 			Props = { "Hangar", "TallSilo", "TallSilo", "Turbine", "Turbine" },
 			Trees = 54,
-			Patches = { lucky = 0.0035, golden = 0.0015 },
+			Patches = { lucky = 0.0035, golden = 0.0015, rainbow = 0.000188 },
 		},
 	} :: { [string]: AreaDef },
 }

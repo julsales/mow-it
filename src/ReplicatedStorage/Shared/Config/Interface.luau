@@ -83,7 +83,7 @@ return {
 		SlotStroke = hex("2C8097"), FilterWidth = 70, FilterHeight = 30,
 		Card = Vector2.new(76, 98), -- backpack cells: icon with the name under it
 		Inventory = Vector2.new(9 * 65 + 15, 300), Filters = { "All", "Tools", "Crew" },
-		Rarity = { Common = hex("A6CBD7"), Uncommon = hex("8DD737"), Rare = hex("35B6FF"), Epic = hex("C066FF"), Legendary = hex("FFB721") },
+		Rarity = { Common = hex("A6CBD7"), Uncommon = hex("8DD737"), Rare = hex("35B6FF"), Epic = hex("C066FF"), Legendary = hex("FFB721"), Mythic = hex("FF4D6D"), Secret = hex("FFFFFF") },
 	},
 	-- Uploaded from build/ui-upload (tools/prepare-ui-uploads.py). Never invent IDs.
 	Images = {

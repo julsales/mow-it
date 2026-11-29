@@ -16,6 +16,7 @@
 
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local GrassTypes = require(Shared.Config.GrassTypes)
@@ -116,6 +117,12 @@ local function buildCell(parent: Instance, cell: Cell, look: GrassTypes.Look): {
 				table.insert(parts, leafPart)
 			end
 			table.insert(parts, part(parent, "Part", Vector3.new(0.12, h, 0.12), ground * CFrame.new(0, h / 2, 0), look.Color:Lerp(Color3.new(0, 0.3, 0), 0.3)))
+		end
+	end
+	-- Rainbow grass: ToolAnimations cycles the colors of tagged pieces.
+	if look.Rainbow then
+		for _, piece in parts do
+			CollectionService:AddTag(piece, "RainbowPiece")
 		end
 	end
 	return parts

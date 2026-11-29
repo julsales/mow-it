@@ -12,10 +12,14 @@ storage at the tool stands. Gate purchases require both Coins and Company Level.
 Grass sells at the value of the island it was cut on. Hold the click to keep
 cutting. The quest card names the next tutorial step (Config/Progression.Tutorial).
 
-The left HUD opens Crew, Passes, Quests (Jobs) and Rewards. Crew's panel has Market,
-Garden and Franchise tabs too. Market uses Clovers and restocks on global
-five-minute boundaries; inventory and remaining stock belong to each player.
-Equip copies, switch equipped Crew to Station while standing on your own lawn,
+The left HUD opens Crew, Passes, Quests (Jobs) and Rewards. Crew's panel has
+Hatch, Crew and Forge tabs (plus Rewards, Garden, Franchise). Hatch shows the
+Standard egg and the rotating Featured egg (same on every server, 3 days each):
+1x / 10x paid only with earned Clovers (never sold for Robux), full odds with
+your Luck, pity bars and recent hatches. Every base has a hatchery by the
+spawn whose pedestals open the same page. New players get one free hatch.
+Heroes mow with you and use their skill on a cooldown.
+Equip heroes, switch equipped heroes to Station while standing on your own lawn,
 or merge three matching copies. Crew and purchased automation use the same
 server harvest function as the player's tool.
 

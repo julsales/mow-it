@@ -31,6 +31,9 @@ local GameConfig = require(Shared.Config.GameConfig)
 local GrassTypes = require(Shared.Config.GrassTypes)
 local MapLayout = require(Shared.Config.MapLayout)
 local LawnCells = require(Shared.LawnCells)
+local Weather = require(Shared.Config.Weather)
+local Luck = require(Shared.Config.Luck)
+local Odds = require(Shared.Odds)
 
 local GrassService = {}
 
@@ -44,10 +47,11 @@ export type Cell = {
 }
 
 -- A rare patch cell on one player's lawn.
-type Patch = { TypeId: string, Look: string, Yield: number, MaxHealth: number }
+type Patch = { TypeId: string, Look: string, Yield: number, MaxHealth: number, Variant: string? }
 
 -- One player's lawn: only what differs from tall, normal, undamaged grass.
 type Lawn = {
+	Player: Player,
 	RegrowAt: { [string]: number }, -- cut cells -> os.clock() when they stand again
 	Health: { [string]: number }, -- damaged standing cells -> health left
 	Patches: { [string]: Patch },
@@ -71,17 +75,32 @@ local function nextZoneId(zoneId: string): string?
 	return nextZone and nextZone.Id
 end
 
+-- The luck of a lawn's owner (set by BoostService; 1 until then).
+GrassService.LuckOf = function(_player: Player): number
+	return 1
+end
+
 -- A patch type that can grow here, rolled rarest first, or nil (normal).
-local function rollPatch(zoneId: string): GrassTypes.GrassType?
+-- Luck and the weather (Weather PatchBoost) raise the rare patches.
+local function rollPatch(lawn: Lawn, zoneId: string): GrassTypes.GrassType?
 	local def = MapLayout.Areas[zoneId]
 	if not def then
 		return nil
 	end
+	local weather = Weather.ById[workspace:GetAttribute("WeatherId") or ""]
+	local luck = GrassService.LuckOf(lawn.Player)
 	local roll = rng:NextNumber()
 	for _, typeId in GrassTypes.PatchOrder do
 		local chance = def.Patches[typeId] or 0
 		if typeId == "next" and not nextZoneId(zoneId) then
 			chance = 0
+		end
+		local grassType = GrassTypes.ById[typeId]
+		if grassType.LuckRoll then
+			chance = Odds.Chance(chance, luck, Luck.Rolls[grassType.LuckRoll])
+		end
+		if weather and weather.PatchBoost and weather.PatchBoost[typeId] then
+			chance *= weather.PatchBoost[typeId]
 		end
 		if roll < chance then
 			return GrassTypes.ById[typeId]
@@ -105,7 +124,7 @@ local function patchOf(cell: Cell, grassType: GrassTypes.GrassType): Patch
 	elseif grassType.Look then
 		look = grassType.Look
 	end
-	return { TypeId = grassType.Id, Look = look, Yield = yield, MaxHealth = health * grassType.HealthMultiplier }
+	return { TypeId = grassType.Id, Look = look, Yield = yield, MaxHealth = health * grassType.HealthMultiplier, Variant = grassType.Variant }
 end
 
 -- Patch changes of one pass, sent to the client in one message.
@@ -164,7 +183,7 @@ local function grow(lawn: Lawn, cell: Cell, changes: Changes)
 		setPatch(lawn, cell, pending, changes)
 		return
 	end
-	local patch = rollPatch(cell.ZoneId)
+	local patch = rollPatch(lawn, cell.ZoneId)
 	setPatch(lawn, cell, patch, changes)
 	if patch then
 		spreadPatch(lawn, cell, patch, changes)
@@ -205,19 +224,20 @@ end
 
 -- Applies one hit of `power` to a cell of this player's lawn. Returns the
 -- grass it yields when that mowed it (it then regrows on its own), or nil
--- when it only got damaged. Call GrassService.Flush(player) after a batch
+-- when it only got damaged; then the patch type it was ("normal" for plain
+-- grass) and the variant its units carry (nil = the weather decides). Call GrassService.Flush(player) after a batch
 -- of hits, so the client hears about all of them at once.
 local pendingCuts: { [Player]: { Centers: { Vector3 }, Delays: { number } } } = {}
 
-function GrassService.Damage(player: Player, cell: Cell, power: number): number?
+function GrassService.Damage(player: Player, cell: Cell, power: number): (number?, string, string?)
 	local lawn = lawns[player]
 	if not lawn or lawn.RegrowAt[cell.Key] then
-		return nil
+		return nil, "normal", nil
 	end
 	local health = (lawn.Health[cell.Key] or maxHealth(lawn, cell)) - power
 	if health > 0 then
 		lawn.Health[cell.Key] = health
-		return nil
+		return nil, "normal", nil
 	end
 	local patch = lawn.Patches[cell.Key]
 	local yield = if patch then patch.Yield else GrassTypes.ById.normal.Yield
@@ -232,7 +252,21 @@ function GrassService.Damage(player: Player, cell: Cell, power: number): number?
 	end
 	table.insert(batch.Centers, cell.Center)
 	table.insert(batch.Delays, delay)
-	return yield
+	return yield, if patch then patch.TypeId else "normal", if patch then patch.Variant else nil
+end
+
+-- Up to `count` standing cells of this player's lawn nearest to `position`
+-- (within `reach` studs), for Chain skills. Zone filter as in GetCellsInRadius.
+function GrassService.Nearest(player: Player, position: Vector3, count: number, reach: number, zoneAllowed: ((string) -> boolean)?): { Vector3 }
+	local found = GrassService.GetCellsInRadius(player, position, reach, zoneAllowed)
+	table.sort(found, function(a, b)
+		return (a.Center - position).Magnitude < (b.Center - position).Magnitude
+	end)
+	local out = {}
+	for index = 1, math.min(count, #found) do
+		table.insert(out, found[index].Center)
+	end
+	return out
 end
 
 -- Tells the client which cells the hits since the last Flush mowed.
@@ -246,7 +280,7 @@ end
 
 -- A fresh lawn for a player: everything tall, patches rolled by luck.
 local function plant(player: Player)
-	local lawn: Lawn = { RegrowAt = {}, Health = {}, Patches = {}, Pending = {} }
+	local lawn: Lawn = { Player = player, RegrowAt = {}, Health = {}, Patches = {}, Pending = {} }
 	lawns[player] = lawn
 	local changes = newChanges()
 	for _, cell in cellList do

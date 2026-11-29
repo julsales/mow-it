@@ -47,6 +47,8 @@ local Bases = {
 	-- back, a short walk from the jetty the customers arrive at.
 	Yard = { Offset = CFrame.new(-17, 0, 10) * CFrame.Angles(0, math.rad(90), 0) },
 	Spawn = v3(0, 0, 40), -- where the owner appears, facing their cabin
+	-- The egg hatchery (summons), beside the walk from the spawn; faces it.
+	Hatchery = { Offset = CFrame.new(-9, 0, 30) * CFrame.Angles(0, math.rad(-60), 0) },
 	-- The jetty at the back, with the owner's boat: quick travel leaves from
 	-- here and the silo's customers arrive here.
 	Jetty = { Length = 24, Side = -22, Inland = 16 }, -- `Side`: studs off the island's middle line; `Inland`: where its deck starts

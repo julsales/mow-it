@@ -41,3 +41,17 @@ Shining tufts in the grass SHALL still grant a free hero, and every summon SHALL
 #### Scenario: Shining tuft
 - **WHEN** a player cuts a shining tuft
 - **THEN** a hero reveal plays and the hero joins their roster without any purchase
+
+### Requirement: Summons hatch from eggs
+Each banner SHALL be shown as an egg. A 1x summon SHALL play a hatch animation: the egg wobbles over a roulette strip of hero cards that slows down onto the result, then cracks with a burst in the rarity's color and reveals the hero turning round with its name, rarity, skill and NEW / SHINY / FEATURED tags. A 10x summon SHALL hatch a grid of ten eggs one after another. A player's first hatches SHALL be fast, and a tap SHALL skip to the result.
+
+#### Scenario: First hatch
+- **WHEN** a new player hatches their free starter egg
+- **THEN** the short version of the roulette plays and the hero joins them on the lawn
+
+### Requirement: Hatchery on every base
+Every personal base SHALL have a hatchery by the spawn with the Standard egg and the current Featured egg on pedestals; their prompts SHALL open the eggs in the CREW menu.
+
+#### Scenario: Prompt
+- **WHEN** a player presses Hatch at a pedestal
+- **THEN** the CREW menu opens on the eggs

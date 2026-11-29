@@ -2,7 +2,7 @@
 
 A Roblox grass-cutting simulator about **your land, your Crew, your company**.
 Start in your front yard with a **nail clipper**; end with automated mega-fields
-and a Crew of creatures and machines mowing for you — even while you're offline.
+and a Crew of farmhand heroes (hatched from eggs) mowing for you — even while you're offline.
 
 Cut grass → fill your (tiny) storage → sell it → buy absurdly better
 tools → unlock new zones, from your front yard to automated mega-fields.

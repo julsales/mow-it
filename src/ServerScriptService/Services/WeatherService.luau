@@ -2,12 +2,14 @@
 -- Weather changes harvest odds, without overwriting hand-edited lighting.
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Weather = require(Shared.Config.Weather)
-local Tuning = require(Shared.Config.Progression)
+local Luck = require(Shared.Config.Luck)
+local Odds = require(Shared.Odds)
 local WeatherService = {}
 local current = Weather.List[1]
-function WeatherService.Variant(profile): string
-	local bonus = 1 + (profile.FranchiseRanks.golden_touch or 0) * Tuning.VariantBonusPerRank
-	return if math.random() < current.VariantChanceBonus * bonus then current.VariantId else "normal"
+-- The variant a freshly cut unit carries. Luck raises the weather's chance
+-- (Config/Luck Rolls.Variant; Franchise "Golden Touch" now feeds Luck).
+function WeatherService.Variant(luck: number): string
+	return if math.random() < Odds.Chance(current.VariantChanceBonus, luck, Luck.Rolls.Variant) then current.VariantId else "normal"
 end
 function WeatherService.Init(remotes: Folder)
 	task.spawn(function()

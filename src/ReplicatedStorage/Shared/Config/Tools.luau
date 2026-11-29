@@ -3,7 +3,7 @@
 -- Nail Clipper -> MOWZILLA. Rideable tools are driven and mow by contact;
 -- FuelType ~= "None" tools consume fuel (manual / automation / Infinite Fuel pass).
 
-export type ToolDef = { Id: string, DisplayName: string, Power: number, Radius: number, Cooldown: number, Price: number, RequiredZone: number, Rideable: boolean, FuelType: string }
+export type ToolDef = { Id: string, DisplayName: string, Power: number, Radius: number, Cooldown: number, Price: number, RequiredZone: number, Rideable: boolean, FuelType: string, Signature: boolean? }
 
 local Tools: { ToolDef } = {
 	{ Id = "nail_clipper", DisplayName = "Nail Clipper", Power = 1, Radius = 4.0, Cooldown = 0.45, Price = 0, RequiredZone = 1, Rideable = false, FuelType = "None" },
@@ -59,4 +59,20 @@ local Tools: { ToolDef } = {
 local byId: { [string]: ToolDef } = {}
 for _, tool in Tools do byId[tool.Id] = tool end
 
-return { List = Tools, ById = byId }
+-- Signature Gear (Config/SignatureGear) as tool rows: forged, not bought,
+-- so they are in ById / All but not in the shop ladder (List).
+local SignatureGear = require(script.Parent.SignatureGear)
+local All = table.clone(Tools)
+for _, gear in SignatureGear.List do
+	local best = Tools[1]
+	for _, tool in Tools do
+		if tool.RequiredZone == gear.Expansion and tool.Power > best.Power then best = tool end
+	end
+	local row: ToolDef = { Id = gear.Id, DisplayName = gear.DisplayName, Power = math.round(best.Power * SignatureGear.PowerOverBest),
+		Radius = math.max(best.Radius, 8), Cooldown = best.Cooldown, Price = 0, RequiredZone = gear.Expansion,
+		Rideable = false, FuelType = "None", Signature = true }
+	byId[row.Id] = row
+	table.insert(All, row)
+end
+
+return { List = Tools, ById = byId, All = All }

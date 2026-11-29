@@ -25,6 +25,7 @@ local RunService = game:GetService("RunService")
 local Tools = require(script.Parent.Config.Tools)
 local ToolArt = require(script.Parent.Config.ToolArt)
 local ArtModels = require(script.Parent.ArtModels)
+local SignatureGear = require(script.Parent.Config.SignatureGear)
 
 local ToolModels = {}
 
@@ -39,6 +40,13 @@ local KINDS: { [string]: KindInfo } = {
 	push = { Ground = true, Engine = true, RideLift = 0 },
 	rider = { Ground = true, Engine = true, RideLift = 1.4 },
 	tractor = { Ground = true, Engine = true, RideLift = 2.2 },
+	-- Signature Gear (Config/SignatureGear): hand kinds built from parts.
+	kunai = { Ground = false, Engine = false, RideLift = 0 },
+	katana = { Ground = false, Engine = false, RideLift = 0 },
+	thunder = { Ground = false, Engine = false, RideLift = 0 },
+	gauntlet = { Ground = false, Engine = false, RideLift = 0 },
+	grimoire = { Ground = false, Engine = false, RideLift = 0 },
+	crescent = { Ground = false, Engine = false, RideLift = 0 },
 }
 ToolModels.Kinds = KINDS
 
@@ -57,6 +65,9 @@ local KIND_BY_TOOL: { [string]: string } = {
 	tractor_mower = "tractor",
 	royal_tractor = "tractor",
 }
+for _, gear in SignatureGear.List do
+	KIND_BY_TOOL[gear.Id] = gear.Kind
+end
 
 local PALETTE = {
 	Color3.fromRGB(214, 58, 48), -- red
@@ -93,6 +104,10 @@ function ToolModels.KindOf(toolId: string): string
 end
 
 local function colorOf(toolId: string): Color3
+	local gear = SignatureGear.ById[toolId]
+	if gear then
+		return gear.Color
+	end
 	local index = 0
 	for i, def in Tools.List do
 		if def.Id == toolId then
@@ -130,6 +145,7 @@ type Builder = {
 	Root: BasePart,
 	Scale: number,
 	Fit: Fit?,
+	Accent: Color3?, -- second paint (Signature Gear)
 }
 
 local function part(b: Builder, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
@@ -224,6 +240,79 @@ BUILDERS.sickle = function(b, color)
 		local width = 0.26 * (1 - i / steps) + 0.06 -- tapers to a point
 		part(b, "Blade", Vector3.new(0.06, width, (p2 - p1).Magnitude + 0.04), CFrame.lookAt((p1 + p2) / 2, p2), METAL, Enum.Material.Metal)
 	end
+end
+
+-- Signature Gear. Each is a grip at the origin with its blade or head
+-- down -Z; Accent pieces are named "Accent" (glow and finishes find them).
+local function accent(b: Builder): Color3
+	return b.Accent or Color3.fromRGB(255, 220, 90)
+end
+local function wrap(b: Builder, length: number, color: Color3)
+	part(b, "Grip", Vector3.new(0.26, 0.26, length), CFrame.new(0, 0, length / 2 - 0.2), color, Enum.Material.Fabric)
+end
+
+BUILDERS.kunai = function(b, color)
+	wrap(b, 0.9, accent(b))
+	part(b, "Ring", Vector3.new(0.08, 0.4, 0.4), CFrame.new(0, 0, 0.45) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.Material.Metal, Enum.PartType.Cylinder)
+	part(b, "Guard", Vector3.new(0.4, 0.12, 0.12), CFrame.new(0, 0, -0.3), color, Enum.Material.Metal)
+	part(b, "Blade", Vector3.new(0.36, 0.06, 1.0), CFrame.new(0, 0, -0.85), METAL, Enum.Material.Metal)
+	part(b, "Tip", Vector3.new(0.06, 0.25, 0.25), CFrame.new(0, 0, -1.4) * CFrame.Angles(math.rad(45), 0, 0), METAL, Enum.Material.Metal)
+	part(b, "Accent", Vector3.new(0.2, 0.08, 0.3), CFrame.new(0, 0.06, -0.55), accent(b), Enum.Material.Neon)
+end
+
+BUILDERS.katana = function(b, color)
+	wrap(b, 1.1, Color3.fromRGB(40, 40, 46))
+	-- Sunflower guard: a disc with petals.
+	part(b, "Guard", Vector3.new(0.1, 0.6, 0.6), CFrame.new(0, 0, -0.38) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(120, 80, 40), Enum.Material.Wood, Enum.PartType.Cylinder)
+	for i = 0, 7 do
+		local angle = i * math.pi / 4
+		part(b, "Accent", Vector3.new(0.22, 0.05, 0.3), CFrame.new(math.cos(angle) * 0.36, math.sin(angle) * 0.36, -0.38) * CFrame.Angles(0, 0, angle), accent(b), Enum.Material.SmoothPlastic)
+	end
+	for i = 0, 5 do
+		local z = -0.6 - i * 0.55
+		part(b, "Blade", Vector3.new(0.06, 0.18, 0.58), CFrame.new(0, i * i * 0.012, z) * CFrame.Angles(math.rad(-i * 1.5), 0, 0), color, Enum.Material.Metal)
+	end
+end
+
+BUILDERS.thunder = function(b, color)
+	part(b, "Grip", Vector3.new(0.28, 0.28, 1.2), CFrame.new(0, 0, -0.4), Color3.fromRGB(50, 50, 60), Enum.Material.Fabric)
+	-- Zig-zag lightning blade.
+	local points = { Vector3.new(0, 0, -1), Vector3.new(0, 0.7, -1.4), Vector3.new(0, 0.5, -1.9), Vector3.new(0, 1.2, -2.3), Vector3.new(0, 1.0, -2.8), Vector3.new(0, 1.7, -3.0) }
+	for i = 1, #points - 1 do
+		local p1, p2 = points[i], points[i + 1]
+		part(b, "Blade", Vector3.new(0.08, 0.3 - i * 0.03, (p2 - p1).Magnitude + 0.05), CFrame.lookAt((p1 + p2) / 2, p2), color, Enum.Material.Metal)
+		part(b, "Accent", Vector3.new(0.1, 0.06, (p2 - p1).Magnitude), CFrame.lookAt((p1 + p2) / 2, p2) * CFrame.new(0, 0.1, 0), accent(b), Enum.Material.Neon)
+	end
+end
+
+BUILDERS.gauntlet = function(b, color)
+	part(b, "Cuff", Vector3.new(0.9, 0.9, 1.2), CFrame.new(0, 0, 0.2), color, Enum.Material.Metal)
+	part(b, "Fist", Vector3.new(1.0, 0.8, 0.8), CFrame.new(0, 0, -0.65), color, Enum.Material.Metal)
+	part(b, "Nozzle", Vector3.new(0.6, 0.5, 0.5), CFrame.new(0, 0, -1.2) * CFrame.Angles(0, math.rad(90), 0), METAL, Enum.Material.Metal, Enum.PartType.Cylinder)
+	part(b, "Accent", Vector3.new(0.3, 0.35, 0.35), CFrame.new(0, 0, -1.48) * CFrame.Angles(0, math.rad(90), 0), accent(b), Enum.Material.Neon, Enum.PartType.Cylinder)
+	part(b, "Tank", Vector3.new(0.4, 0.4, 0.9), CFrame.new(0, 0.6, 0.2), accent(b), Enum.Material.Glass, Enum.PartType.Cylinder)
+end
+
+BUILDERS.grimoire = function(b, color)
+	part(b, "Cover", Vector3.new(1.2, 0.12, 1.5), CFrame.new(0, -0.1, -0.6), color, Enum.Material.Fabric)
+	part(b, "Pages", Vector3.new(1.1, 0.2, 1.4), CFrame.new(0, 0.05, -0.6), Color3.fromRGB(246, 238, 214), Enum.Material.SmoothPlastic)
+	part(b, "Back", Vector3.new(1.2, 0.12, 1.5), CFrame.new(0, 0.2, -0.6), color, Enum.Material.Fabric)
+	part(b, "Accent", Vector3.new(0.5, 0.05, 0.5), CFrame.new(0, 0.28, -0.6) * CFrame.Angles(0, math.rad(45), 0), accent(b), Enum.Material.Neon)
+	part(b, "Clasp", Vector3.new(0.2, 0.4, 0.2), CFrame.new(0.6, 0.05, -0.6), accent(b), Enum.Material.Metal)
+end
+
+BUILDERS.crescent = function(b, color)
+	part(b, "Pole", Vector3.new(0.24, 0.24, 3.4), CFrame.new(0, 0, -1.2), color, Enum.Material.Wood)
+	local radius = 1.5
+	local center = Vector3.new(0, radius, -2.9)
+	for i = 0, 9 do
+		local a1, a2 = math.rad(i * 18), math.rad((i + 1) * 18)
+		local p1 = center + Vector3.new(0, -radius * math.cos(a1), -radius * math.sin(a1))
+		local p2 = center + Vector3.new(0, -radius * math.cos(a2), -radius * math.sin(a2))
+		local width = 0.55 * (1 - i / 10) + 0.08
+		part(b, "Blade", Vector3.new(0.08, width, (p2 - p1).Magnitude + 0.05), CFrame.lookAt((p1 + p2) / 2, p2), accent(b), Enum.Material.Metal)
+	end
+	part(b, "Accent", Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 0, -2.9), accent(b), Enum.Material.Neon, Enum.PartType.Ball)
 end
 
 BUILDERS.trimmer = function(b, color)
@@ -572,6 +661,12 @@ local function fromArt(template: Model, look: ToolArt.ToolLook, def: ToolArt.Mod
 end
 
 -- Builds the model for a tool at the origin (Root at CFrame.identity).
+-- Paints a built tool with a finish (Config/ToolArt Finishes): Signature
+-- Gear awakening.
+function ToolModels.ApplyFinish(model: Model, finish: string)
+	applyFinish(model, { Finish = finish } :: any)
+end
+
 function ToolModels.Build(toolId: string, fit: Fit?): Model
 	local kind = ToolModels.KindOf(toolId)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -605,7 +700,8 @@ function ToolModels.Build(toolId: string, fit: Fit?): Model
 		model = Instance.new("Model")
 		root = newRoot(model)
 		local handScale = if kind == "clipper" then 0.42 else 1 -- built clipper is ~2.4 studs long
-		local builder: Builder = { Model = model, Root = root, Scale = if KINDS[kind].Ground then scaleOf(toolId) else handScale, Fit = fit }
+		local gear = SignatureGear.ById[toolId]
+		local builder: Builder = { Model = model, Root = root, Scale = if KINDS[kind].Ground then scaleOf(toolId) else handScale, Fit = fit, Accent = gear and gear.Accent }
 		BUILDERS[kind](builder, colorOf(toolId))
 	end
 	model.Name = "ToolModel"

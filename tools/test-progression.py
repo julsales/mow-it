@@ -35,7 +35,8 @@ end }
 '''
 base = ROOT / 'src/ReplicatedStorage/Shared'
 names = ['Config/GameConfig', 'Config/Progression', 'Config/Franchise', 'Config/Crew',
-         'Config/Zones', 'Config/Backpacks', 'Config/Weather', 'GrassBag', 'ProgressionRules']
+         'Config/Zones', 'Config/Backpacks', 'Config/Weather', 'Config/Luck', 'Config/Summons',
+         'Config/SignatureGear', 'Odds', 'GrassBag', 'ProgressionRules', 'LuckRules', 'SummonRules']
 parts = [header]
 for name in names:
     code = (base / (name + '.luau')).read_text()

@@ -23,7 +23,8 @@ local Random = { new = function(seed)
 end }
 ''']
 for name in ['Config/GameConfig', 'Config/Progression', 'Config/Franchise', 'Config/Crew', 'Config/Zones',
-             'Config/Backpacks', 'Config/Weather', 'Config/Contracts', 'Config/Quests', 'GrassBag', 'ProgressionRules']:
+             'Config/Backpacks', 'Config/Weather', 'Config/Contracts', 'Config/Quests', 'Config/Luck', 'Config/Summons',
+             'Config/SignatureGear', 'Odds', 'GrassBag', 'ProgressionRules', 'LuckRules', 'SummonRules']:
     source = (base / (name + '.luau')).read_text()
     source = re.sub(r'local Config = script.Parent(?::WaitForChild\("Config"\)|\.Config)', 'local Config = {}', source)
     source = re.sub(r'require\(Config\.(\w+)\)', r'M.\1', source)
@@ -48,7 +49,10 @@ for key, value in {'Shared.Config.Progression': 'M.Progression', 'Shared.Config.
                    'Shared.Config.Crew': 'M.Crew', 'Shared.ProgressionRules': 'M.ProgressionRules',
                    'Shared.GrassBag': 'M.GrassBag', 'Shared.PlantingPlots': '{}', 'script.Parent.ProfileService': 'Profiles',
                    'script.Parent.LandService': 'Land', 'script.Parent.ContractService': 'Contracts',
-                   'script.Parent.QuestService': 'Quests', 'script.Parent.BaseService': '{ SendHome = function() end }', 'script.Parent.PlotService': '{ Plant = function() return "stub" end }'}.items():
+                   'script.Parent.QuestService': 'Quests', 'script.Parent.BaseService': '{ SendHome = function() end }', 'script.Parent.PlotService': '{ Plant = function() return "stub" end }',
+                   'Shared.CrewSkills': '{}', 'script.Parent.GrassService': '{}',
+                   'script.Parent.BoostService': '{ Drink = function() return "" end, GivePotion = function() end }',
+                   'script.Parent.SummonService': '{ Tuft = function() end }'}.items():
     source = source.replace(f'require({key})', value)
 parts.append('local Progression = (function()\n' + source + '\nend)()')
 parts.append((ROOT / 'tests/services.spec.luau').read_text())
