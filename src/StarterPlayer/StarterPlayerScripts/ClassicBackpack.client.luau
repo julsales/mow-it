@@ -1,8 +1,10 @@
 --!strict
--- Roblox's classic hotbar and backpack, rebuilt so it can match the HUD:
--- same layout and behaviour (numbered slots, 1-9 to hold or put away,
--- ` or + for the backpack, search box), a little bluer, with 3D tool
--- icons (UiKit.ToolPreview) and filters for Tools and Crew. The core
+-- Roblox's classic hotbar and backpack: same layout and behaviour (numbered
+-- slots, 1-9 to hold or put away, ` or + for the backpack, search box), a
+-- little bluer, with the tools' drawn icons (UiKit.ToolIcon) and filters
+-- for Tools and Crew. It keeps its own dark classic look on purpose (the
+-- owner did not want it redesigned with UI v4): every colour comes from
+-- Interface.Backpack, not from the window theme. The core
 -- backpack is turned off. Tools are the real Roblox Tools that
 -- ToolBackpackService puts in the Backpack; holding one equips it.
 local Players = game:GetService("Players")
@@ -15,7 +17,7 @@ local Interface = require(Shared.Config.Interface)
 local Rules = require(Shared.ProgressionRules)
 local State = require(script.Parent:WaitForChild("ClientState"))
 local Ui = require(script.Parent:WaitForChild("UiKit"))
-local B, T, Images = Interface.Backpack, Ui.Theme, Ui.Images
+local B, Images = Interface.Backpack, Ui.Images
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 
@@ -53,20 +55,20 @@ hotbarLayout.Parent = hotbar
 -- Inventory panel, above the hotbar like the classic one.
 local inventory = Instance.new("Frame")
 inventory.Name = "Inventory"; inventory.Visible = false
-inventory.BackgroundColor3 = T.Surface; inventory.BackgroundTransparency = B.PanelTransparency
+inventory.BackgroundColor3 = B.Panel; inventory.BackgroundTransparency = B.PanelTransparency
 inventory.AnchorPoint = Vector2.new(0.5, 1); inventory.Position = UDim2.new(0.5, 0, 1, -B.Slot - 10)
 inventory.Size = UDim2.fromOffset(B.Inventory.X, B.Inventory.Y)
 inventory.Parent = root
 Ui.Corner(inventory, B.Radius)
-Ui.Stroke(inventory, 2, T.SurfaceStroke)
+Ui.Stroke(inventory, 2, B.PanelStroke)
 local search = Instance.new("TextBox")
 search.Name = "Search"; search.PlaceholderText = "Search"; search.Text = ""; search.ClearTextOnFocus = false
-search.FontFace = Ui.FontBold; search.TextSize = 15; search.TextColor3 = T.Text; search.PlaceholderColor3 = T.TextMuted
+search.FontFace = Ui.FontBold; search.TextSize = 15; search.TextColor3 = B.Text; search.PlaceholderColor3 = B.TextMuted
 search.TextXAlignment = Enum.TextXAlignment.Left
-search.BackgroundColor3 = T.Card; search.BackgroundTransparency = 0
+search.BackgroundColor3 = B.Field; search.BackgroundTransparency = 0
 search.Position = UDim2.fromOffset(B.FilterWidth + 20, 10); search.Size = UDim2.new(1, -B.FilterWidth - 30, 0, 32)
 search.Parent = inventory
-Ui.Corner(search, 6); Ui.Stroke(search, 1.5, T.CardStroke)
+Ui.Corner(search, 6); Ui.Stroke(search, 1.5, B.FieldStroke)
 local searchPad = Instance.new("UIPadding"); searchPad.PaddingLeft = UDim.new(0, 10); searchPad.Parent = search
 local filterRow = Instance.new("Frame")
 filterRow.Name = "Filters"; filterRow.BackgroundTransparency = 1
@@ -120,18 +122,18 @@ local function slot(parent: Instance, item: Item, number: number?, order: number
 	Ui.Corner(button, B.Radius)
 	local rim = Ui.Stroke(button, 1.5, if item.Selected then B.Selected elseif item.Rarity then B.Rarity[item.Rarity] else B.SlotStroke)
 	rim.Thickness = if item.Selected then 3 else 1.5
-	local icon: GuiObject = if item.ToolId then Ui.ToolPreview(button, item.ToolId) else Ui.Icon(button, Images.Crew, 0)
+	local icon: GuiObject = if item.ToolId then Ui.ToolIcon(button, item.ToolId) else Ui.Icon(button, Images.Crew, 0)
 	icon.Position = UDim2.fromOffset(4, 4)
 	icon.Size = if labeled then UDim2.new(1, -8, 0, B.Card.X - 8) else UDim2.new(1, -8, 1, -8)
 	if labeled then
-		local name = Ui.Heading(button, item.Name, 12)
+		local name = Ui.Heading(button, item.Name, 12, B.Text)
 		name.Name = "Label"; name.TextXAlignment = Enum.TextXAlignment.Center
 		name.TextYAlignment = Enum.TextYAlignment.Center
 		name.Position = UDim2.fromOffset(3, B.Card.X - 4); name.Size = UDim2.new(1, -6, 1, -B.Card.X + 2)
 		Ui.FitText(name, 8, 12)
 	end
 	if number then
-		local key = Ui.Heading(button, tostring(number), 13)
+		local key = Ui.Heading(button, tostring(number), 13, B.Text)
 		key.Name = "Key"; key.Position = UDim2.fromOffset(5, 2); key.Size = UDim2.fromOffset(14, 16)
 	end
 	button.MouseEnter:Connect(function()
@@ -180,18 +182,25 @@ end
 
 local hotbarItems: { Item } = {}
 local filterButtons: { [string]: TextButton } = {}
+local function paintFilter(button: TextButton, active: boolean)
+	button.BackgroundColor3 = if active then B.FilterOn else B.FilterOff
+	button.TextColor3 = if active then B.FilterOnText else B.Text
+end
 for index, name in B.Filters do
-	local button = Ui.Button(filterRow, name, string.upper(name), function() filter = name; refresh() end, "Muted")
-	button.LayoutOrder = index
+	local button = Instance.new("TextButton")
+	button.Name = name; button.Text = string.upper(name); button.LayoutOrder = index
+	button.FontFace = Ui.Font; button.TextSize = 12
 	button.Size = UDim2.new(1, 0, 0, B.FilterHeight)
-	local text = button:FindFirstChildOfClass("UITextSizeConstraint")
-	if text then text.MaxTextSize = 12 end
+	button.Parent = filterRow
+	Ui.Corner(button, 12); Ui.Stroke(button, 1.5, B.Outline)
+	button.Activated:Connect(function() filter = name; refresh() end)
+	paintFilter(button, false)
 	filterButtons[name] = button
 end
 
 -- The classic + slot at the end of the hotbar opens the backpack.
 local more = Instance.new("TextButton")
-more.Name = "Open"; more.Text = "+"; more.FontFace = Ui.Font; more.TextSize = 30; more.TextColor3 = T.Text
+more.Name = "Open"; more.Text = "+"; more.FontFace = Ui.Font; more.TextSize = 30; more.TextColor3 = B.Text
 more.BackgroundColor3 = B.Fill; more.BackgroundTransparency = B.FillTransparency; more.LayoutOrder = 99
 more.Size = UDim2.fromOffset(B.Slot, B.Slot); more.Parent = hotbar
 Ui.Corner(more, B.Radius)
@@ -211,7 +220,7 @@ refresh = function()
 	more.Text = if inventory.Visible then "–" else "+"
 	if not inventory.Visible then return end
 	for name, button in filterButtons do
-		Ui.Paint(button, if name == filter then "Blue" else "Muted")
+		paintFilter(button, name == filter)
 	end
 	for _, child in grid:GetChildren() do if child:IsA("GuiObject") then child:Destroy() end end
 	local items = {}

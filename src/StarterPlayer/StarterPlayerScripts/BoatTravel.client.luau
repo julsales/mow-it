@@ -28,7 +28,7 @@ local T = Ui.Theme
 -- The picker: islands to sail to from the base ----------------------------------------
 
 local gui = Ui.LocalGui("BoatTravel", 20)
-local picker = Ui.Surface(gui, T.Surface, T.SurfaceStroke, 18, 3)
+local picker = Ui.Surface(gui, T.Surface, T.SurfaceStroke, T.Radius.Large, T.Line.Heavy)
 picker.Name = "Picker"
 picker.AnchorPoint = Vector2.new(0.5, 0.5)
 picker.Position = UDim2.fromScale(0.5, 0.5)

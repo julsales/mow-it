@@ -1,5 +1,5 @@
 --!strict
--- Right-side quest card (board 1): green-rimmed card with a header strip.
+-- Right-side quest card (UI v4): cream card, green header bar, ink outline.
 -- It always names what to do next, in this order: the running job's
 -- progress, the current tutorial step (Config/Progression.Tutorial), the
 -- neighbor's next job (or how long until they have one).
@@ -20,60 +20,68 @@ local holder = Instance.new("Frame")
 holder.Name = "Holder"; holder.BackgroundTransparency = 1
 holder.AnchorPoint = Vector2.new(1, 0)
 holder.Position = UDim2.new(1, -H.Edge, 0, 0)
-holder.Size = UDim2.fromOffset(H.Tracker.X + 8, H.TrackerTop + H.Tracker.Y)
+holder.Size = UDim2.fromOffset(H.Tracker.X + 16, H.TrackerTop + H.Tracker.Y)
 holder.Parent = gui
 local hudScale = Ui.AutoScale(gui, holder)
 
-local card = Ui.Surface(holder, T.Surface, T.TrackerStroke, 16, 2)
+local card = Ui.Surface(holder, T.Surface, T.TrackerStroke, T.Radius.Large - 4, T.Line.Heavy)
 card.Name = "Tracker"; card.AnchorPoint = Vector2.new(1, 0)
 card.Position = UDim2.new(1, 0, 0, H.TrackerTop)
 card.Size = UDim2.fromOffset(H.Tracker.X, H.Tracker.Y)
-local header = Ui.Surface(card, T.TrackerHeader, nil, 13)
-header.Name = "Header"
-header.Position = UDim2.fromOffset(3, 3); header.Size = UDim2.new(1, -6, 0, H.TrackerHeader)
-local icon = Ui.Icon(card, Images.Quests, 66)
-icon.Position = UDim2.fromOffset(1, -9)
-local title = Ui.Heading(header, "Local jobs", 17)
-title.Position = UDim2.fromOffset(64, 0); title.Size = UDim2.new(1, -96, 1, 0)
--- One line like the board (TextScaled turns wrapping on, so undo it after).
-Ui.FitText(title, 11, 17)
+-- Header bar: rounded on top, square below, ink rule under it.
+local header = Ui.Surface(card, T.TrackerHeader, nil, T.Radius.Large - 4)
+header.Name = "Header"; header.Size = UDim2.new(1, 0, 0, H.TrackerHeader)
+local square = Instance.new("Frame")
+square.Name = "Square"; square.BorderSizePixel = 0; square.BackgroundColor3 = T.TrackerHeader
+square.Position = UDim2.fromScale(0, 0.5); square.Size = UDim2.fromScale(1, 0.5); square.Parent = header
+local rule = Instance.new("Frame")
+rule.Name = "Rule"; rule.BorderSizePixel = 0; rule.BackgroundColor3 = T.Outline
+rule.AnchorPoint = Vector2.new(0, 1); rule.Position = UDim2.fromScale(0, 1); rule.Size = UDim2.new(1, 0, 0, T.Line.Regular); rule.Parent = header
+local icon = Ui.Icon(header, Images.Quests, 38)
+icon.AnchorPoint = Vector2.new(0, 0.5); icon.Position = UDim2.new(0, 10, 0.5, -1); icon.ZIndex = 2
+local title = Ui.OutlinedText(header, "Local jobs", 18)
+title.TextXAlignment = Enum.TextXAlignment.Left; title.ZIndex = 2
+title.Position = UDim2.fromOffset(56, 0); title.Size = UDim2.new(1, -72, 1, -2)
+-- One line (TextScaled turns wrapping on, so undo it after).
+Ui.FitText(title, 11, 18)
 title.TextWrapped = false
 local alert = Ui.AlertBadge(card)
-alert.AnchorPoint = Vector2.new(1, 0); alert.Position = UDim2.new(1, -3, 0, -12)
-local objective = Ui.Heading(card, "", 17)
+alert.AnchorPoint = Vector2.new(1, 0); alert.Position = UDim2.new(1, 11, 0, -11)
+local objective = Ui.Text(card, "", 15)
 objective.TextYAlignment = Enum.TextYAlignment.Top
-objective.Position = UDim2.fromOffset(20, 76); objective.Size = UDim2.new(1, -40, 0, 54)
-Ui.FitText(objective, 12, 17)
-local bar = Ui.ProgressBar(card, UDim2.new(1, -40, 0, 16))
-bar.Frame.Position = UDim2.fromOffset(20, 136)
-local timer = Ui.Heading(card, "", 16)
-timer.Name = "Timer"; timer.Position = UDim2.fromOffset(20, 164); timer.Size = UDim2.new(1, -40, 0, 24)
+objective.Position = UDim2.fromOffset(16, H.TrackerHeader + 10); objective.Size = UDim2.new(1, -32, 0, 44)
+Ui.FitText(objective, 11, 15)
+local bar = Ui.ProgressBar(card, UDim2.new(1, -32, 0, 16))
+bar.Frame.Position = UDim2.fromOffset(16, H.TrackerHeader + 62)
+local timer = Ui.Heading(card, "", 15)
+timer.Name = "Timer"; timer.Position = UDim2.fromOffset(16, H.TrackerHeader + 86); timer.Size = UDim2.new(1, -32, 0, 22)
 local action = Ui.Button(card, "Route", "SHOW ROUTE", function()
 	local id = Client.Contact()
 	if id then Client.Focus(id) end
 end, "Blue")
 action.AnchorPoint = Vector2.new(0, 1)
-action.Position = UDim2.new(0, 17, 1, -20)
+action.Position = UDim2.new(0, 16, 1, -16)
 -- The card shrinks with the HUD on phones; its button keeps a finger's height.
 local function buttonHeight(): number
 	return math.max(H.ButtonHeight, math.ceil(Ui.MinTarget / hudScale.Scale))
 end
-action.Size = UDim2.new(1, -34, 0, buttonHeight())
+action.Size = UDim2.new(1, -32, 0, buttonHeight())
 
--- Phones: the card moves up under fuel and drops its description line so
--- it clears the jump button.
+-- Phones: the card sits under weather and fuel with a shorter description,
+-- clear of the jump button below it.
 local compact = false
 
 -- Card without a button: the objective, then an optional bar and one line.
 local function progress(ratio: number?, line: string)
-	objective.Visible = not compact
+	objective.Visible = true
+	objective.Size = UDim2.new(1, -32, 0, if compact then 34 else 44)
 	bar.Frame.Visible = ratio ~= nil
 	if ratio then bar.Set(ratio, false) end
 	timer.Visible = true; timer.Text = line
-	local y = if compact then 70 else 136
-	bar.Frame.Position = UDim2.fromOffset(20, y)
-	timer.Position = UDim2.fromOffset(20, if ratio then y + 28 else y)
-	card.Size = UDim2.fromOffset(H.Tracker.X, (if ratio then y + 28 else y) + 36)
+	local y = H.TrackerHeader + (if compact then 50 else 62)
+	bar.Frame.Position = UDim2.fromOffset(16, y)
+	timer.Position = UDim2.fromOffset(16, if ratio then y + 24 else y)
+	card.Size = UDim2.fromOffset(H.Tracker.X, (if ratio then y + 24 else y) + 34)
 end
 
 local function update()
@@ -91,8 +99,7 @@ local function update()
 		local seconds = math.ceil(job.EndsAt - workspace:GetServerTimeNow())
 		objective.Text = "Mow in " .. Zones.List[def.MinExpansion].DisplayName .. ": " .. Format.Number(job.Progress) .. " / " .. Format.Number(job.Target) .. " grass"
 		local left = if seconds > 0 then Client.Clock(seconds) .. " left" else "Late · reduced reward"
-		-- Phones: no objective line; the bar and one short line carry it.
-		progress(job.Progress / math.max(1, job.Target), if compact then Format.Number(job.Progress) .. " / " .. Format.Number(job.Target) .. " · " .. left else left)
+		progress(job.Progress / math.max(1, job.Target), left)
 		action.Visible = false; alert.Visible = false
 	elseif step and not step.Contact then
 		title.Text = step.Title
@@ -126,9 +133,10 @@ local function update()
 			bar.Frame.Visible = false; timer.Visible = false
 			action.Visible = true; alert.Visible = true
 			Ui.Paint(action, "Blue", if Client.Tracked() == contactId then "FOLLOWING TRAIL" else "SHOW ROUTE")
-			objective.Visible = not compact
-			action.Size = UDim2.new(1, -34, 0, buttonHeight())
-			card.Size = UDim2.fromOffset(H.Tracker.X, if compact then H.TrackerHeader + 6 + buttonHeight() + 24 else H.Tracker.Y)
+			objective.Visible = true
+			objective.Size = UDim2.new(1, -32, 0, if compact then 34 else 44)
+			action.Size = UDim2.new(1, -32, 0, buttonHeight())
+			card.Size = UDim2.fromOffset(H.Tracker.X, H.TrackerHeader + (if compact then 50 else 62) + buttonHeight() + 20)
 		end
 	end
 end

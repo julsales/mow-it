@@ -6,7 +6,8 @@ art references, QA screenshots and Julia's reference images.
 | Folder | What is in it |
 | --- | --- |
 | `art/` | UI design source (moved here from `docs/art/`). See [art/README.md](art/README.md). |
-| `art/generated-v3/mow-it-ui-v3.fig` | **Current UI design** (OpenPencil/Figma file, PR #9). `Config/Interface` and `UiKit` follow it. |
+| `art/generated-v3/mow-it-ui-v3.fig` | Previous UI design (v3, OpenPencil/Figma file, PR #9). Replaced by the v4 canvas linked below. |
+| `art/ui-v4/` | **Current UI art (v4)**: flat thick-outline icons and the 48 tool icons, with `ids.json` for the uploaded image ids. See [art/ui-v4/README.md](art/ui-v4/README.md). |
 | `art/openpencil/` | Earlier OpenPencil UI file (`mow-it-ui.fig`) and its SVG/PNG exports, used by `tools/build-ui-design.py` and `tools/render-ui-chrome.py`. |
 | `art/references/`, `art/studies/` | Icon references cropped from the owner's reference, and interface studies. |
 | `qa/` | QA screenshots that docs point to (moved here from `docs/qa/`). |
@@ -23,7 +24,9 @@ Files that were already in the repo with identical bytes were not copied again.
 
 ## Online design references
 
-- UI design: https://claude.ai/artifact/47ecXNNswFQcdtT6dfGFwT
+- UI design (v4, current): https://claude.ai/artifact/HWJmgZ4JRiWU22EAMd86hb
+- UI field study (what v4 fixes): https://claude.ai/artifact/QcgLUSH4xeXJgdvB9bxq8a
+- UI design (v3): https://claude.ai/artifact/47ecXNNswFQcdtT6dfGFwT
 - Assets: https://claude.ai/artifact/22yLdUuTqpxu3PwcCqBYsP
 - Icons: https://claude.ai/artifact/YKAGDGpWJyW2HDhWxtoquR
 - Game audit (2026-11-15): https://claude.ai/artifact/P6cfp4CKwy5SXW1RQ2gC6a

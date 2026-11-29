@@ -1,6 +1,6 @@
 --!strict
 -- Menu tiles (Crew / Shop / Quests / Rewards) and the one window they open.
--- Layout from board 1 (tiles) and boards 1-4 (window pages). Real prices and
+-- Layout from the UI v4 canvas (tiles on the left rail, one window). Real prices and
 -- rewards come from configs; page content is rendered by PassShop,
 -- RewardsPanel and QuestJournal, the rest by UiKit.Row.
 local Players = game:GetService("Players")
@@ -34,15 +34,15 @@ local offer = 0
 
 -- Title, icon, subtitle and tab group of every page.
 local PAGES = {
-	Hatch = { Title = "CREW", Icon = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
-	Odds = { Title = "ODDS", Icon = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
-	Crew = { Title = "CREW", Icon = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
-	Forge = { Title = "FORGE", Icon = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
-	Shop = { Title = "PASSES", Icon = "Passes", Subtitle = "Make room for a bigger harvest." },
-	Jobs = { Title = "QUESTS", Icon = "Quests", Subtitle = "Discover your neighbors, talk, then mow their lawns." },
-	Rewards = { Title = "DAILY REWARDS", Icon = "Rewards", Tabs = { "Rewards", "Garden", "Franchise" } },
-	Garden = { Title = "GARDEN", Icon = "Grass", Tabs = { "Rewards", "Garden", "Franchise" } },
-	Franchise = { Title = "FRANCHISE", Icon = "Coins", Tabs = { "Rewards", "Garden", "Franchise" } },
+	Hatch = { Title = "CREW", Icon = "Crew", Header = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
+	Odds = { Title = "ODDS", Icon = "Crew", Header = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
+	Crew = { Title = "CREW", Icon = "Crew", Header = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
+	Forge = { Title = "FORGE", Icon = "Crew", Header = "Crew", Tabs = { "Hatch", "Crew", "Forge" } },
+	Shop = { Title = "PASSES", Icon = "Passes", Header = "Passes", Subtitle = "Make room for a bigger harvest." },
+	Jobs = { Title = "QUESTS", Icon = "Quests", Header = "Quests", Subtitle = "Discover your neighbors, talk, then mow their lawns." },
+	Rewards = { Title = "DAILY REWARDS", Icon = "Rewards", Header = "Rewards", Tabs = { "Rewards", "Garden", "Franchise" } },
+	Garden = { Title = "GARDEN", Icon = "Garden", Header = "Garden", Tabs = { "Rewards", "Garden", "Franchise" } },
+	Franchise = { Title = "FRANCHISE", Icon = "Franchise", Header = "Franchise", Tabs = { "Rewards", "Garden", "Franchise" } },
 }
 
 local gui = Ui.LocalGui("Operations", 8)
@@ -78,11 +78,12 @@ render = function()
 	local def = PAGES[page]
 	window.Title.Text = def.Title
 	window.Icon.Image = Images[def.Icon]
+	window.SetHeader(Ui.Theme.Headers[def.Header])
 	window.SetSubtitle(def.Subtitle or "")
 	local group = def.Tabs or {}
 	for name, tab in tabs do
 		tab.Visible = table.find(group, name) ~= nil
-		Ui.Paint(tab, if name == page then "Blue" else "Muted")
+		Ui.PaintTab(tab, name == page)
 	end
 	window.SetTabs(#group > 0)
 	if renderedPage ~= page then list.CanvasPosition = Vector2.zero; renderedPage = page end
@@ -159,7 +160,7 @@ render = function()
 			row("Start a stronger company", "Unlock Mega Fields and earn at least " .. Format.Number(Franchise.FirstPointAtLifetimeCoins) .. " Coins this run. Review the reset before confirming.", "Review Franchise", function() send("FranchisePreview") end)
 		end
 		for _, node in Franchise.Nodes do
-			row(node.DisplayName .. " " .. (profile.FranchiseRanks[node.Id] or 0) .. "/" .. node.MaxRank, node.Effect .. " · " .. node.CostPerRank .. " points", "Buy permanent upgrade", function() send("BuyNode", node.Id) end, profile.FranchisePoints >= node.CostPerRank and (profile.FranchiseRanks[node.Id] or 0) < node.MaxRank)
+			row(node.DisplayName .. " " .. (profile.FranchiseRanks[node.Id] or 0) .. "/" .. node.MaxRank, node.Effect .. " · " .. node.CostPerRank .. " points", "Buy upgrade", function() send("BuyNode", node.Id) end, profile.FranchisePoints >= node.CostPerRank and (profile.FranchiseRanks[node.Id] or 0) < node.MaxRank)
 		end
 	end
 end
@@ -177,7 +178,7 @@ end
 -- Menu tiles: a 2x2 grid on the left rail (board 1 at 20,222).
 local navigation = Instance.new("Frame")
 navigation.Name = "Navigation"; navigation.BackgroundTransparency = 1
-navigation.Size = UDim2.fromOffset(H.Edge + 4 + 2 * H.Tile + H.TileGap, H.RailTop + 2 * H.Tile + H.TileGap)
+navigation.Size = UDim2.fromOffset(H.Edge + 2 * H.Tile + H.TileGap, H.RailTop + 2 * H.Tile + H.TileGap)
 navigation.Parent = gui
 Ui.AutoScale(gui, navigation)
 -- The red "!" on a tile: there is something to do on that page.
@@ -186,7 +187,7 @@ local ALERTS: { [string]: () -> boolean } = {
 	Jobs = function() return QuestClient.Available() end,
 	Rewards = function() return RewardsPanel.HasNews(profile) end,
 }
-local alerts: { [string]: ImageLabel } = {}
+local alerts: { [string]: GuiObject } = {}
 for index, def in Interface.Navigation do
 	local tile = Ui.NavTile(navigation, def, function()
 		openPage(def.Page)
@@ -196,7 +197,7 @@ for index, def in Interface.Navigation do
 	if ALERTS[def.Page] then
 		local alert = Ui.AlertBadge(tile)
 		alert.AnchorPoint = Vector2.new(1, 0)
-		alert.Position = UDim2.new(1, -2, 0, -10)
+		alert.Position = UDim2.new(1, 9, 0, -9)
 		alerts[def.Page] = alert
 	end
 end
@@ -206,7 +207,7 @@ local function placeTiles()
 	local top = if Ui.IsCompact(gui.AbsoluteSize) then H.CompactRailTop else H.RailTop
 	for index, def in Interface.Navigation do
 		local tile = navigation:FindFirstChild(def.Page) :: GuiObject
-		tile.Position = UDim2.fromOffset(H.Edge + 4 + ((index - 1) % 2) * (H.Tile + H.TileGap), top + (index - 1) // 2 * (H.Tile + H.TileGap))
+		tile.Position = UDim2.fromOffset(H.Edge + ((index - 1) % 2) * (H.Tile + H.TileGap), top + (index - 1) // 2 * (H.Tile + H.TileGap))
 	end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeTiles)

@@ -1,7 +1,9 @@
 --!strict
--- Physical equipment shop/inventory. Opened at map stalls. Each row has one
--- button: price (buy) / Equip / Equipped / Zone N (locked).
--- No emoji: the UI fonts render 🪙/🛒/🔒 as empty boxes on some clients.
+-- Physical equipment shop/inventory, opened at map stalls (UI v4). Three
+-- tabs of picture cards: Tools (grouped by island), Storage and Automation.
+-- Each card has one button: price (buy) / EQUIP / EQUIPPED, or the island
+-- that unlocks it under a padlock.
+-- No emoji: the UI fonts render them as empty boxes on some clients.
 -- The server validates every purchase (ShopService); buying an owned item
 -- just equips it. Same window as the HUD menus (UiKit.Window).
 
@@ -11,6 +13,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(Shared.Format)
+local Interface = require(Shared.Config.Interface)
 local Tools = require(Shared.Config.Tools)
 local Backpacks = require(Shared.Config.Backpacks)
 local Buffs = require(Shared.Config.Buffs)
@@ -21,75 +24,123 @@ local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
-local T = UiKit.Theme
+local T, Images, C = UiKit.Theme, UiKit.Images, Interface.Cards
 
 local gui = UiKit.LocalGui("ShopGui", 5)
-local window = UiKit.Window(gui, "Shop", "EQUIPMENT", UiKit.Images.Coins)
+local window = UiKit.Window(gui, "Shop", "EQUIPMENT", Images.Equipment, T.Headers.Equipment)
 local panel, list = window.Panel, window.Body
 window.SetSubtitle("Tools, storage and automation for your crew.")
 window.SetTabs(true)
+-- Phones get shorter cards, so a full row and its buttons fit the window.
+local cardHeight = if UiKit.IsCompact(workspace.CurrentCamera.ViewportSize) then C.CompactHeight else C.Height
 
--- Rows --------------------------------------------------------------------------
+-- Cards -------------------------------------------------------------------------
 
-type Row = {
-	Frame: Frame,
-	Action: TextButton,
+type Entry = {
+	Card: UiKit.ItemCard,
 	Id: string,
 	Price: number,
 	RequiredZone: number,
 }
+type Section = { Tab: string, Title: TextLabel?, Grid: UiKit.Grid, Zone: number }
 
--- Name and stats on the left, one action on the right.
-local function makeRow(index: number, id: string, name: string, stats: string, price: number, requiredZone: number, remoteName: string): Row
-	local frame = UiKit.Surface(list, T.Card, T.CardStroke, 14)
-	frame.Name = id
-	frame.LayoutOrder = index
-	frame.Size = UDim2.new(1, -4, 0, 72)
-	local nameLabel = UiKit.Heading(frame, name, 19)
-	nameLabel.Position = UDim2.fromOffset(16, 10); nameLabel.Size = UDim2.new(1, -190, 0, 26)
-	UiKit.FitText(nameLabel, 13, 19)
-	local statsLabel = UiKit.Text(frame, stats, 14, T.TextMuted)
-	statsLabel.Position = UDim2.fromOffset(16, 38); statsLabel.Size = UDim2.new(1, -190, 0, 24)
-	UiKit.FitText(statsLabel, 11, 14)
-	local action = UiKit.Button(frame, "Action", "", function()
+local sections: { Section } = {}
+local order = 0
+
+-- A heading (the island's name) and the grid of cards under it.
+local function section(tab: string, heading: string?, zone: number): Section
+	order += 1
+	local title: TextLabel? = nil
+	if heading then
+		title = UiKit.Heading(list, string.upper(heading), 15, T.TextMuted)
+		local label = title :: TextLabel
+		label.Name = "Section" .. order; label.LayoutOrder = order
+		label.Size = UDim2.new(1, -8, 0, 20)
+	end
+	order += 1
+	local grid = UiKit.Grid(list, tab .. order, order, C.MinWidth, cardHeight)
+	local item = { Tab = tab, Title = title, Grid = grid, Zone = zone }
+	table.insert(sections, item)
+	return item
+end
+
+local function picture(image: string?): (Frame) -> GuiObject?
+	return function(plate: Frame): GuiObject?
+		return UiKit.Icon(plate, image, 0)
+	end
+end
+
+local function makeCard(into: Section, index: number, id: string, name: string, stats: string, price: number, requiredZone: number, remoteName: string, fill: (Frame) -> GuiObject?): Entry
+	local card = UiKit.ItemCard(into.Grid.Frame, id, index, name, fill, function()
 		(remotes:WaitForChild(remoteName) :: RemoteEvent):FireServer(id)
-	end, "Green")
-	action.AnchorPoint = Vector2.new(1, 0.5)
-	action.Position = UDim2.new(1, -14, 0.5, 0)
-	action.Size = UDim2.fromOffset(156, 44)
-	return { Frame = frame, Action = action, Id = id, Price = price, RequiredZone = requiredZone }
+	end)
+	card.Stat.Text = stats
+	return { Card = card, Id = id, Price = price, RequiredZone = requiredZone }
 end
 
-local toolRows: { Row } = {}
-for i, def in Tools.List do
-	local stats = ("Power %s · Range %s"):format(Format.Number(def.Power), tostring(def.Radius))
-	table.insert(toolRows, makeRow(i, def.Id, def.DisplayName, stats, def.Price, def.RequiredZone, "BuyTool"))
+local toolCards: { Entry } = {}
+do
+	local byZone: { [number]: Section } = {}
+	for i, def in Tools.List do
+		local zone = def.RequiredZone
+		if not byZone[zone] then byZone[zone] = section("Tools", Zones.List[zone].DisplayName, zone) end
+		local stats = ("Power %s · Range %s"):format(Format.Number(def.Power), tostring(def.Radius))
+		table.insert(toolCards, makeCard(byZone[zone], i, def.Id, def.DisplayName, stats, def.Price, zone, "BuyTool", function(plate)
+			return UiKit.ToolIcon(plate, def.Id)
+		end))
+	end
 end
-local packRows: { Row } = {}
-for i, def in Backpacks.List do
-	local stats = ("Capacity %s"):format(Format.Number(def.Capacity))
-	table.insert(packRows, makeRow(100 + i, def.Id, def.DisplayName, stats, def.Price, def.RequiredZone, "BuyBackpack"))
+local packCards: { Entry } = {}
+do
+	local packs = section("Storage", nil, 1)
+	for i, def in Backpacks.List do
+		local stats = ("Holds %s grass"):format(Format.Number(def.Capacity))
+		table.insert(packCards, makeCard(packs, i, def.Id, def.DisplayName, stats, def.Price, def.RequiredZone, "BuyBackpack", picture(Images.Storage[def.Id])))
+	end
 end
-local buffRows: { Row } = {}
-for i, def in Buffs.List do
-	table.insert(buffRows, makeRow(200 + i, def.Id, def.DisplayName, def.Description, def.Price, def.RequiredZone, "BuyBuff"))
+local buffCards: { Entry } = {}
+do
+	order += 1
+	local buffGrid = UiKit.Grid(list, "Automation" .. order, order, C.MinWidth, C.Height + 26)
+	local buffs: Section = { Tab = "Automation", Title = nil, Grid = buffGrid, Zone = 1 }
+	table.insert(sections, buffs)
+	for i, def in Buffs.List do
+		local entry = makeCard(buffs, i, def.Id, def.DisplayName, "", def.Price, def.RequiredZone, "BuyBuff", picture(Images.Buffs[def.Id]))
+		-- What it does replaces the title's second line; the stat line counts stacks.
+		local about = UiKit.Text(entry.Card.Frame, def.Description, 13, T.TextMuted)
+		about.Name = "About"; about.TextYAlignment = Enum.TextYAlignment.Top
+		about.AnchorPoint = Vector2.new(0, 1)
+		about.Position = UDim2.new(0, 12, 1, -88); about.Size = UDim2.new(1, -24, 0, 50)
+		UiKit.FitText(about, 11, 13)
+		entry.Card.Name.Size = UDim2.new(1, -24, 0, 20)
+		entry.Card.Name.Position = UDim2.new(0, 12, 1, -140)
+		entry.Card.Stat.Position = UDim2.new(0, 12, 1, -66)
+		entry.Card.Thumb.Size = UDim2.new(1, -20, 1, -182)
+		table.insert(buffCards, entry)
+	end
 end
 
-local function paintRows(rows: { Row }, owned: { [string]: boolean }, equipped: string, profile)
+local function lockedLabel(zone: number): string
+	return string.upper(Zones.List[zone].DisplayName)
+end
+
+local function paintCards(cards: { Entry }, owned: { [string]: boolean }, equipped: string, profile)
 	local zone = Zones.HighestUnlockedIndex(profile.UnlockedZoneIds)
-	for _, row in rows do
-		local action = row.Action
-		local stroke = row.Frame:FindFirstChildOfClass("UIStroke") :: UIStroke
-		stroke.Color = if row.Id == equipped then T.TileActiveStroke else T.CardStroke
-		if row.Id == equipped then
+	for _, entry in cards do
+		local action = entry.Card.Action
+		local locked = zone < entry.RequiredZone and not owned[entry.Id]
+		entry.Card.SetLocked(locked)
+		entry.Card.SetActive(entry.Id == equipped)
+		if entry.Id == equipped then
 			UiKit.Paint(action, "Progress", "EQUIPPED", false)
-		elseif owned[row.Id] then
+		elseif owned[entry.Id] then
 			UiKit.Paint(action, "Blue", "EQUIP")
-		elseif zone < row.RequiredZone then
-			UiKit.Paint(action, "Disabled", "ZONE " .. row.RequiredZone)
+		elseif locked then
+			UiKit.Paint(action, "Disabled", lockedLabel(entry.RequiredZone))
+		elseif profile.Coins >= entry.Price then
+			UiKit.Paint(action, "Green", Format.Number(entry.Price) .. " COINS")
 		else
-			UiKit.Paint(action, "Green", Format.Number(row.Price) .. " COINS", profile.Coins >= row.Price)
-			if profile.Coins < row.Price then UiKit.Paint(action, "Disabled", Format.Number(row.Price) .. " COINS") end
+			UiKit.Paint(action, "Poor", Format.Number(entry.Price) .. " COINS")
 		end
 	end
 end
@@ -110,24 +161,32 @@ refresh = function()
 	if not profile then
 		return
 	end
-	paintRows(toolRows, profile.OwnedToolIds, profile.EquippedToolId, profile)
-	paintRows(packRows, profile.OwnedBackpackIds, profile.EquippedBackpackId, profile)
-	for _, row in toolRows do
-		row.Frame.Visible = showing == "Tools"
+	local zone = Zones.HighestUnlockedIndex(profile.UnlockedZoneIds)
+	paintCards(toolCards, profile.OwnedToolIds, profile.EquippedToolId, profile)
+	paintCards(packCards, profile.OwnedBackpackIds, profile.EquippedBackpackId, profile)
+	for _, entry in buffCards do
+		local def = Buffs.ById[entry.Id]
+		local count = profile.BuffStacks[entry.Id] or 0
+		local locked = zone < entry.RequiredZone
+		entry.Card.SetLocked(locked)
+		entry.Card.Stat.Text = ("Owned %d of %d"):format(count, def.MaxStacks)
+		if count >= def.MaxStacks then
+			UiKit.Paint(entry.Card.Action, "Progress", "MAXED", false)
+		elseif locked then
+			UiKit.Paint(entry.Card.Action, "Disabled", lockedLabel(entry.RequiredZone))
+		elseif profile.Coins >= entry.Price then
+			UiKit.Paint(entry.Card.Action, "Green", Format.Number(entry.Price) .. " COINS")
+		else
+			UiKit.Paint(entry.Card.Action, "Poor", Format.Number(entry.Price) .. " COINS")
+		end
 	end
-	for _, row in packRows do
-		row.Frame.Visible = showing == "Storage"
-	end
-	for _, row in buffRows do
-		local def = Buffs.ById[row.Id]
-		local count = profile.BuffStacks[row.Id] or 0
-		row.Frame.Visible = showing == "Automation"
-		local available = count < def.MaxStacks and Zones.HighestUnlockedIndex(profile.UnlockedZoneIds) >= row.RequiredZone and profile.Coins >= row.Price
-		UiKit.Paint(row.Action, if available then "Green" else "Disabled",
-			if count >= def.MaxStacks then "MAXED" else Format.Number(row.Price) .. " (" .. count .. "/" .. def.MaxStacks .. ")")
+	for _, item in sections do
+		local visible = item.Tab == showing
+		item.Grid.Frame.Visible = visible
+		if item.Title then (item.Title :: TextLabel).Visible = visible end
 	end
 	for name, tab in tabs do
-		UiKit.Paint(tab, if name == showing then "Blue" else "Muted")
+		UiKit.PaintTab(tab, name == showing)
 	end
 end
 
@@ -156,6 +215,6 @@ if RunService:IsStudio() then
 		-- A row of its own at the end of the list keeps it off the header.
 		local dev = UiKit.Button(list, "DevCoins", "+1M COINS (STUDIO)", function() devRemote:FireServer() end, "Muted")
 		dev.LayoutOrder = 999
-		dev.Size = UDim2.new(1, -4, 0, 44)
+		dev.Size = UDim2.new(1, -8, 0, 48)
 	end)
 end
