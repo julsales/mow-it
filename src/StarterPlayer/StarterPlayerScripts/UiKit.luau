@@ -319,7 +319,7 @@ end
 -- 3D portrait of a hero (HeroModels), from the front.
 function UiKit.HeroPreview(parent: Instance, heroId: string, shiny: boolean?): ViewportFrame
 	local HeroModels = require(game:GetService("ReplicatedStorage").Shared.HeroModels)
-	local model = HeroModels.Build(heroId, shiny) :: Model
+	local model = HeroModels.Get(heroId, shiny) :: Model
 	return (UiKit.ModelPreview(parent, model, Vector3.new(0.35, 0.25, -1), 2.2))
 end
 

@@ -174,7 +174,7 @@ end
 -- Shows the hatched hero turning round, with its tags.
 local function showHero(result, y: number, size: number, details: boolean)
 	local def = Crew.ById[result.Id]
-	local model = HeroModels.Build(result.Id, result.Shiny) :: Model
+	local model = HeroModels.Get(result.Id, result.Shiny) :: Model
 	local view, camera = Ui.ModelPreview(stage, model, Vector3.new(0, 0.2, -1), 2.3)
 	view.AnchorPoint = Vector2.new(0.5, 0.5); view.Position = UDim2.new(0.5, 0, 0, y); view.Size = UDim2.fromOffset(size, size)
 	view.ZIndex = 2

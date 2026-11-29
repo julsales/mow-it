@@ -41,7 +41,21 @@ type Hero = {
 	NapUntil: number,
 	Walk: number, -- walk cycle phase
 	Tag: BillboardGui,
+	Avatar: boolean, -- an R15 player avatar (HeroRigService) instead of the chibi
+	Tracks: { [string]: AnimationTrack },
+	Shown: number, -- grow the avatar is scaled to now
+	Scale: number,
+	RootHeight: number,
 }
+
+-- Roblox's default R15 animations (player walk / idle / tool slash and emotes).
+local ANIMATIONS = {
+	Idle = "rbxassetid://507766388", Walk = "rbxassetid://507777826", Jump = "rbxassetid://507765000",
+	Slash = "rbxassetid://522635514", Lunge = "rbxassetid://522638767", Cheer = "rbxassetid://507770677",
+	Point = "rbxassetid://507770453",
+}
+-- Which animation a skill kind plays on an avatar.
+local SKILL_ANIMATION = { Line = "Slash", Circle = "Jump", Burst = "Slash", Chain = "Point", Dome = "Cheer", Summon = "Cheer" }
 local heroes: { [string]: Hero } = {}
 
 local fxFolder = Instance.new("Folder")
@@ -117,21 +131,50 @@ local function tag(def: Crew.CrewDef, entry, model: Model): BillboardGui
 end
 
 local function build(uid: string, entry, def: Crew.CrewDef, at: Vector3): Hero
-	local model = HeroModels.Build(entry.Id, entry.Shiny, entry.Evolution) :: Model
+	local model = HeroModels.Get(entry.Id, entry.Shiny, entry.Evolution) :: Model
 	model.Name = "Crew_" .. uid
 	local root = model.PrimaryPart :: BasePart
+	local avatar = model:GetAttribute("Avatar") == true
 	local parts = {}
-	for _, piece in model:GetDescendants() do
-		if piece:IsA("BasePart") then
-			table.insert(parts, { Part = piece, Rel = root.CFrame:ToObjectSpace(piece.CFrame), Limb = piece:GetAttribute("Limb") :: string? })
+	local tracks: { [string]: AnimationTrack } = {}
+	if avatar then
+		root.Anchored = true
+		model.Parent = workspace
+		local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+		humanoid.EvaluateStateMachine = false
+		local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoid)
+		for name, id in ANIMATIONS do
+			local animation = Instance.new("Animation")
+			animation.AnimationId = id
+			local ok, track = pcall(function() return (animator :: Animator):LoadAnimation(animation) end)
+			if ok then
+				track.Looped = name == "Idle" or name == "Walk"
+				track.Priority = if track.Looped then Enum.AnimationPriority.Movement else Enum.AnimationPriority.Action
+				tracks[name] = track
+			end
 		end
+		if tracks.Idle then tracks.Idle:Play() end
+	else
+		for _, piece in model:GetDescendants() do
+			if piece:IsA("BasePart") then
+				table.insert(parts, { Part = piece, Rel = root.CFrame:ToObjectSpace(piece.CFrame), Limb = piece:GetAttribute("Limb") :: string? })
+			end
+		end
+		model.Parent = workspace
 	end
 	model:SetAttribute("Evolution", entry.Evolution)
-	model.Parent = workspace
 	return { Model = model, Def = def, Parts = parts, Position = at, Facing = Vector3.new(0, 0, -1), Busy = 0, Grow = 0, Spin = 0,
-		Swing = 0, Lift = 0, NapUntil = 0, Walk = 0, Tag = tag(def, entry, model) }
+		Swing = 0, Lift = 0, NapUntil = 0, Walk = 0, Tag = tag(def, entry, model), Avatar = avatar, Tracks = tracks, Shown = 0,
+		Scale = (model:GetAttribute("Scale") :: number?) or 1, RootHeight = (model:GetAttribute("RootHeight") :: number?) or 0 }
 end
 
+-- Plays one of the avatar's animations (no-op on the chibi).
+local function act(hero: Hero, name: string)
+	local track = hero.Tracks[name]
+	if track then track:Play(0.1) end
+end
+
+local rigs: Folder? = nil
 local function refresh(data)
 	profile = data
 	local keep = {}
@@ -142,7 +185,9 @@ local function refresh(data)
 		local def = entry and Rules.CrewDef(entry.Id)
 		if not def then continue end
 		local existing = heroes[uid]
-		if existing and existing.Model:GetAttribute("Evolution") == entry.Evolution and existing.Model:GetAttribute("HeroId") == entry.Id then continue end
+		local avatarReady = rigs ~= nil and rigs:FindFirstChild(entry.Id) ~= nil
+		if existing and existing.Model:GetAttribute("Evolution") == entry.Evolution and existing.Model:GetAttribute("HeroId") == entry.Id
+			and (existing.Avatar or not avatarReady) then continue end
 		if existing then existing.Model:Destroy() end
 		local hero = build(uid, entry, def, if root then root.Position - Vector3.new(0, 3, 0) else Vector3.zero)
 		heroes[uid] = hero
@@ -155,9 +200,35 @@ local function refresh(data)
 end
 State.Changed:Connect(refresh)
 if profile then refresh(profile) end
+-- The avatars arrive a little after joining: swap the chibis for them.
+task.spawn(function()
+	rigs = game:GetService("ReplicatedStorage"):WaitForChild("HeroRigs", 60) :: Folder?
+	if rigs then
+		rigs.ChildAdded:Connect(function() if profile then refresh(profile) end end)
+		if profile then refresh(profile) end
+	end
+end)
 
 -- Puts every part of a hero where its pose says.
 local function pose(hero: Hero, t: number, moving: boolean)
+	if hero.Avatar then
+		local napping = os.clock() < hero.NapUntil
+		if math.abs(hero.Grow - hero.Shown) > 0.02 then
+			hero.Model:ScaleTo(hero.Scale * (1 + hero.Grow))
+			hero.Shown = hero.Grow
+		end
+		local base = CFrame.lookAt(hero.Position, hero.Position + hero.Facing)
+			* CFrame.new(0, hero.Lift + hero.RootHeight * (1 + hero.Grow), 0) * CFrame.Angles(0, hero.Spin, 0)
+		if napping then base *= CFrame.new(0, -hero.RootHeight + 0.6, 0) * CFrame.Angles(math.rad(-85), 0, 0) end
+		hero.Model:PivotTo(base)
+		local walk, idle = hero.Tracks.Walk, hero.Tracks.Idle
+		if walk and idle then
+			if moving and not walk.IsPlaying then walk:Play(0.2); idle:Stop(0.2)
+			elseif not moving and walk.IsPlaying then walk:Stop(0.2); idle:Play(0.2) end
+		end
+		hero.Tag.Status.Text = if napping then "Zzz..." else ""
+		return
+	end
 	local scale = (hero.Model:GetAttribute("Scale") :: number) or 1
 	local grow = 1 + hero.Grow
 	local bob = if moving then math.abs(math.sin(hero.Walk)) * 0.25 else math.sin(t * 2) * 0.05
@@ -198,6 +269,7 @@ end
 -- One skill, on a hero model (own heroes) or just as ground effects.
 local function playSkill(hero: Hero?, def: Crew.CrewDef?, kind: string, positions: { Vector3 }, radii: { number }, origin: Vector3, color: Color3)
 	local first, last = positions[1], positions[#positions]
+	if hero and SKILL_ANIMATION[kind] then act(hero, SKILL_ANIMATION[kind]) end
 	local facing = if first and last and (last - origin).Magnitude > 0.1 then ((last - origin) * Vector3.new(1, 0, 1)).Unit else Vector3.new(0, 0, -1)
 	if kind == "Line" then
 		Sound.Play("SkillWhoosh")

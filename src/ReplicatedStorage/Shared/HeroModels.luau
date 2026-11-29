@@ -16,7 +16,7 @@ local Crew = require(script.Parent.Config.Crew)
 
 local HeroModels = {}
 
-type Builder = { Model: Model, Scale: number, Origin: CFrame, Limb: string? }
+type Builder = { Model: Model, Scale: number, Origin: CFrame, Limb: string?, WeldTo: BasePart? }
 
 local INK = Color3.fromRGB(42, 32, 24)
 local WHITE = Color3.fromRGB(255, 255, 255)
@@ -36,6 +36,14 @@ local function part(b: Builder, name: string, size: Vector3, cf: CFrame, color: 
 	p.CastShadow = false
 	p.Parent = parent or b.Model
 	if b.Limb then p:SetAttribute("Limb", b.Limb) end
+	if b.WeldTo then
+		-- Worn on an avatar: rides on the body part it is welded to.
+		p.Anchored = false
+		p.Massless = true
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = b.WeldTo, p
+		weld.Parent = p
+	end
 	return p
 end
 
@@ -336,6 +344,87 @@ function HeroModels.Build(heroId: string, shiny: boolean?, evolution: number?, a
 	model:SetAttribute("HeroId", heroId)
 	model:SetAttribute("Shiny", isShiny)
 	model:SetAttribute("Height", (HEAD_Y + HEAD / 2 + 0.3) * scale)
+	model:SetAttribute("Scale", scale)
+	return model
+end
+
+-- Puts a hero's hat, prop and back piece (the same builders as above) on a
+-- normal R15 avatar, welded to its head, right hand and upper torso.
+-- `rig` comes from Players:CreateHumanoidModelFromDescription (HeroRigService).
+function HeroModels.Dress(rig: Model, heroId: string)
+	local def = Crew.ById[heroId]
+	local head = rig:FindFirstChild("Head") :: BasePart?
+	local hand = rig:FindFirstChild("RightHand") :: BasePart?
+	local torso = rig:FindFirstChild("UpperTorso") :: BasePart?
+	if not def or not head or not hand or not torso then return end
+	local look = def.Look
+	local accent = look.Accent
+	local gear = Instance.new("Model")
+	gear.Name = "HeroGear"
+	gear.Parent = rig
+	-- Chibi head is HEAD studs wide; scale its hat to the avatar's head.
+	local headScale = head.Size.X / HEAD * 1.15
+	if look.Hat and HATS[look.Hat] then
+		local b: Builder = { Model = gear, Scale = headScale, Origin = head.CFrame * CFrame.new(0, -HEAD_Y * headScale, 0), WeldTo = head }
+		HATS[look.Hat](b, look.HatColor or accent)
+	end
+	if look.Prop and PROPS[look.Prop] then
+		local grip = hand.CFrame * CFrame.new(0, -hand.Size.Y / 2, 0)
+		local b: Builder = { Model = gear, Scale = 1, Origin = grip * CFrame.new(-HAND), WeldTo = hand }
+		PROPS[look.Prop](b, look.PropColor or WOOD, look.Glow or accent)
+	end
+	if look.Back and BACKS[look.Back] then
+		local bodyScale = torso.Size.X / 1.3
+		local b: Builder = { Model = gear, Scale = bodyScale, Origin = torso.CFrame * CFrame.new(0, -(LEG + BODY / 2) * bodyScale, 0), WeldTo = torso }
+		BACKS[look.Back](b, look.Cape or look.Outfit, accent)
+	end
+	for _, piece in gear:GetDescendants() do
+		if piece:IsA("BasePart") then piece.CanCollide = false; piece.CanQuery = false; piece.CanTouch = false end
+	end
+end
+
+-- Shiny: every body part and worn piece takes the alternate palette.
+local function shine(model: Model)
+	for _, piece in model:GetDescendants() do
+		if piece:IsA("BasePart") and piece.Name ~= "HumanoidRootPart" and piece.Transparency < 1 then
+			piece.Color = bright(piece.Color, true)
+		end
+	end
+	local head = model:FindFirstChild("Head")
+	if head then
+		local sparkles = Instance.new("ParticleEmitter")
+		sparkles.Name = "Shiny"
+		sparkles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		sparkles.Rate = 6; sparkles.Lifetime = NumberRange.new(0.8, 1.4)
+		sparkles.Speed = NumberRange.new(0.5, 1.5); sparkles.SpreadAngle = Vector2.new(180, 180)
+		sparkles.Size = NumberSequence.new(0.35, 0)
+		sparkles.Color = ColorSequence.new(Color3.fromRGB(255, 250, 200))
+		sparkles.LightEmission = 1
+		sparkles.Parent = head
+	end
+end
+
+-- A hero to show: the R15 avatar built by HeroRigService
+-- (ReplicatedStorage/HeroRigs/<id>), or the code-built chibi while the
+-- avatars are still loading. PrimaryPart is HumanoidRootPart for avatars;
+-- attribute RootHeight = studs from the ground to it.
+function HeroModels.Get(heroId: string, shiny: boolean?, evolution: number?): Model?
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("HeroRigs")
+	local template = folder and folder:FindFirstChild(heroId)
+	if not template then
+		local chibi = HeroModels.Build(heroId, shiny, evolution)
+		if chibi then chibi:SetAttribute("RootHeight", 0.1) end
+		return chibi
+	end
+	local model = template:Clone() :: Model
+	if shiny then shine(model) end
+	model:SetAttribute("Shiny", shiny == true)
+	local scale = 1 + 0.12 * (evolution or 0)
+	if scale ~= 1 then
+		model:ScaleTo(scale)
+		model:SetAttribute("RootHeight", (model:GetAttribute("RootHeight") :: number) * scale)
+		model:SetAttribute("Height", (model:GetAttribute("Height") :: number) * scale)
+	end
 	model:SetAttribute("Scale", scale)
 	return model
 end

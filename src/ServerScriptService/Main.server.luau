@@ -125,6 +125,7 @@ if isLandPlace then
 	require(Services.BaseService).Init()
 	GrassService.Init(remotes)
 	require(Services.BoostService).Init()
+	require(Services.HeroRigService).Init()
 	LevelService.Init(remotes)
 	require(Services.HayService).Init(remotes)
 	EconomyService.Init(remotes)
