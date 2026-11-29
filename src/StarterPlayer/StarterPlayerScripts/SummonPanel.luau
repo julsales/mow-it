@@ -82,7 +82,11 @@ local function bannerCard(list: Instance, order: number, banner, profile, send, 
 		end
 		detail = "Featured: " .. table.concat(names, ", ") .. ". 50% when you hit that rarity, 100% the next time. Ends in " .. countdown(ends - os.time()) .. "."
 	else
-		detail = "Every hero, always open. Secret heroes hide in here."
+		local legendary = 0
+		for _, row in SummonRules.RarityOdds(1, banner) do
+			if SummonRules.Rank[row.Id] >= SummonRules.Rank.Legendary then legendary += row.Chance end
+		end
+		detail = ("Hatchery on %s. Legendary or better: %s. Every hero can hatch, Secret ones too."):format(Zones.ById[banner.Island].DisplayName, require(Shared.Odds).Percent(legendary))
 	end
 	local text = Ui.Text(frame, detail, 14, T.TextMuted)
 	text.TextYAlignment = Enum.TextYAlignment.Top
@@ -108,7 +112,7 @@ local function bannerCard(list: Instance, order: number, banner, profile, send, 
 	layout.CellSize = UDim2.new(0.5, -6, 0, 42); layout.CellPadding = UDim2.fromOffset(8, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder; layout.Parent = buttons
 	for index, count in { 1, 10 } do
-		local tickets, clovers = SummonRules.Price(profile, count)
+		local tickets, clovers = SummonRules.Price(profile, count, banner)
 		local price = if clovers == 0 then "FREE" else Format.Number(clovers) .. " Clovers"
 		if tickets > 0 and clovers > 0 then price = tickets .. " free + " .. price end
 		local item = Ui.Button(buttons, "Hatch" .. count, ("HATCH %dx · %s"):format(count, price), function()
@@ -132,7 +136,14 @@ function SummonPanel.RenderHatch(row, list: Instance, profile, send, openOdds: (
 	local order = 10
 	for _, banner in SummonRules.Banners(os.time()) do
 		order += 1
-		bannerCard(list, order, banner, profile, send, openOdds)
+		if SummonRules.Unlocked(profile, banner) then
+			bannerCard(list, order, banner, profile, send, openOdds)
+		else
+			-- Locked eggs: what opens them, and a peek at the odds.
+			local zone = Zones.ById[banner.Island]
+			local frame = Ui.Row(list, order, banner.DisplayName .. " (locked)", "Unlock " .. zone.DisplayName .. " to hatch it at its hatchery. Better heroes, bigger price.", "Odds", function() openOdds(banner.Id) end, "Muted")
+			frame.LayoutOrder = order
+		end
 	end
 	for _, potionId in Luck.Potions do
 		local owned = (profile.Potions or {})[potionId] or 0

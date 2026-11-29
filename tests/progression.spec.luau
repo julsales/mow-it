@@ -108,6 +108,18 @@ return function(M)
 	check(results == nil and reason ~= nil, "no Clovers, no summon")
 	check(SummonRules.Summon(s, "made_up", 1, Random.new(8), 1, 1700000000) == nil, "unknown banner rejected")
 	check(SummonRules.Summon(s, "standard", 3, Random.new(8), 1, 1700000000) == nil, "only 1x or 10x")
+	s.Clovers = 100000
+	check(SummonRules.Summon(s, "garden", 1, Random.new(8), 1, 1700000000) == nil and s.Clovers == 100000, "an island egg stays locked until its island is unlocked")
+	s.UnlockedZoneIds.backyard = true
+	check(SummonRules.Summon(s, "garden", 1, Random.new(8), 1, 1700000000) ~= nil and s.Clovers == 100000 - 150, "the Garden Egg costs its own price once unlocked")
+	for index, eggDef in Summons.Eggs do
+		check(math.abs(total(eggDef.Rates or Summons.Rates) - 1) < 1e-9, "every egg's odds sum to 100%")
+		if index > 1 then
+			local before = Summons.Eggs[index - 1]
+			check(chanceOf(eggDef.Rates, "Legendary") > chanceOf(before.Rates or Summons.Rates, "Legendary"), "each island's egg is luckier than the last")
+		end
+	end
+	s.Clovers = 0
 	s.Clovers = 450
 	results = SummonRules.Summon(s, "standard", 10, Random.new(9), 1, 1700000000)
 	check(results and #results == 10 and s.Clovers == 0, "10x costs 450")

@@ -111,7 +111,7 @@ end
 -- A random hero for a filler card, weighted like the banner's odds.
 local fillerRng = Random.new()
 local function filler(banner): string
-	local rows = SummonRules.RarityOdds(1)
+	local rows = SummonRules.RarityOdds(1, banner)
 	local rarity = Odds.Roll(rows, fillerRng)
 	local pool = SummonRules.Pool[rarity]
 	local id = pool[fillerRng:NextInteger(1, #pool)]

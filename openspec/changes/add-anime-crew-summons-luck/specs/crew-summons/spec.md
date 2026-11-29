@@ -49,8 +49,8 @@ Each banner SHALL be shown as an egg. A 1x summon SHALL play a hatch animation: 
 - **WHEN** a new player hatches their free starter egg
 - **THEN** the short version of the roulette plays and the hero joins them on the lawn
 
-### Requirement: Hatchery on the home island
-The home island hub SHALL have one hatchery with the Standard egg and the current Featured egg on pedestals; their prompts SHALL open the eggs in the CREW menu.
+### Requirement: A hatchery per island, locked by progression
+Every island SHALL have its own egg in its own hatchery: the home island has the Farm Egg and the current Featured egg; each later island's egg costs more and has better odds. An island's egg MUST NOT be hatchable until that island is unlocked, and the CREW menu SHALL show locked eggs with what unlocks them. Pedestal prompts SHALL open the eggs in the CREW menu.
 
 #### Scenario: Prompt
 - **WHEN** a player presses Hatch at a pedestal

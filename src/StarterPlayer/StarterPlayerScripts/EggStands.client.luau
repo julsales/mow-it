@@ -14,7 +14,9 @@ type Stand = { Spot: BasePart, Egg: Model?, BannerId: string, Parts: { { Part: B
 local stands: { [BasePart]: Stand } = {}
 
 local function bannerFor(spot: BasePart)
-	return if spot:GetAttribute("Banner") == "featured" then (SummonRules.CurrentFeatured(os.time())) else Summons.Standard
+	local id = spot:GetAttribute("Banner") :: string?
+	if id == "featured" then return (SummonRules.CurrentFeatured(os.time())) end
+	return (id and SummonRules.Banner(id, os.time())) or Summons.Standard
 end
 
 local function place(stand: Stand)

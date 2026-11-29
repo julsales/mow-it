@@ -31,9 +31,17 @@ function SummonRules.CurrentFeatured(now: number): (Summons.Banner, number)
 	return banner, (epoch + 1) * Summons.RotationSeconds
 end
 
--- The banners open right now: Standard first, then the current Featured.
+-- The banners open right now: the Featured egg, then every island egg in
+-- unlock order.
 function SummonRules.Banners(now: number): { Summons.Banner }
-	return { Summons.Standard, (SummonRules.CurrentFeatured(now)) }
+	local list = { (SummonRules.CurrentFeatured(now)) }
+	for _, egg in Summons.Eggs do table.insert(list, egg) end
+	return list
+end
+
+-- Whether a player can hatch this egg (its island is unlocked).
+function SummonRules.Unlocked(profile, banner: Summons.Banner): boolean
+	return (profile.UnlockedZoneIds or {})[banner.Island] == true
 end
 
 function SummonRules.Banner(id: string, now: number): Summons.Banner?
@@ -65,14 +73,14 @@ end
 
 -- Rarity odds on this banner with luck applied (what the popup shows and
 -- what Pull rolls when no pity is due).
-function SummonRules.RarityOdds(luck: number): { Odds.Row }
-	return Odds.ApplyLuck(Summons.Rates, luck, Luck.Rolls.Summon, "Common", Summons.LuckFixed)
+function SummonRules.RarityOdds(luck: number, banner: Summons.Banner?): { Odds.Row }
+	return Odds.ApplyLuck((banner and banner.Rates) or Summons.Rates, luck, Luck.Rolls.Summon, "Common", Summons.LuckFixed)
 end
 
 -- Rows for the odds popup: rarity, chance, "1 in X", and the heroes it holds.
 function SummonRules.Preview(banner: Summons.Banner, luck: number)
 	local rows = {}
-	for _, row in Odds.Display(SummonRules.RarityOdds(luck)) do
+	for _, row in Odds.Display(SummonRules.RarityOdds(luck, banner)) do
 		local featured = banner.Featured and banner.Featured[row.Id]
 		table.insert(rows, { Rarity = row.Id, Percent = row.Percent, OneIn = row.OneIn, Chance = row.Chance, Heroes = POOL[row.Id] or {}, Featured = featured })
 	end
@@ -92,7 +100,7 @@ end
 -- featured guarantee. Returns { Id, Rarity, Shiny, Featured, Pity }.
 function SummonRules.Pull(profile, banner: Summons.Banner, rng: any, luck: number)
 	local counters = SummonRules.PityCounters(profile, banner.Group)
-	local rows = SummonRules.RarityOdds(luck)
+	local rows = SummonRules.RarityOdds(luck, banner)
 	local pity: string? = nil
 	if counters.Mythic + 1 >= Summons.Pity.Mythic then
 		pity = "Mythic"
@@ -123,10 +131,11 @@ function SummonRules.Pull(profile, banner: Summons.Banner, rng: any, luck: numbe
 end
 
 -- What a summon of `count` costs this player: tickets used, Clovers spent.
-function SummonRules.Price(profile, count: number): (number, number)
+function SummonRules.Price(profile, count: number, banner: Summons.Banner?): (number, number)
+	local cost = (banner and banner.Cost) or Summons.Cost
 	local tickets = math.min(profile.SummonTickets or 0, count)
 	local left = count - tickets
-	local clovers = if left == 0 then 0 elseif left == 10 then Summons.Cost[10] else left * Summons.Cost[1]
+	local clovers = if left == 0 then 0 elseif left == 10 then cost[10] else left * cost[1]
 	return tickets, clovers
 end
 
@@ -137,7 +146,8 @@ function SummonRules.Summon(profile, bannerId: string, count: number, rng: any, 
 	if count ~= 1 and count ~= 10 then return nil, "Pick 1x or 10x." end
 	local banner = SummonRules.Banner(bannerId, now)
 	if not banner then return nil, "That banner has ended." end
-	local tickets, clovers = SummonRules.Price(profile, count)
+	if not SummonRules.Unlocked(profile, banner) then return nil, "Unlock this egg's island first." end
+	local tickets, clovers = SummonRules.Price(profile, count, banner)
 	if profile.Clovers < clovers then return nil, "Not enough Clovers. Mow, finish jobs or collect your daily gift." end
 	profile.SummonTickets = (profile.SummonTickets or 0) - tickets
 	profile.Clovers -= clovers
