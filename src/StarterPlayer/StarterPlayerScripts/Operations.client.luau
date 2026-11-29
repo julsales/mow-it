@@ -192,7 +192,7 @@ local function greet()
 	if profile.LifetimeGrass > 0 and RewardsPanel.HasNews(profile) and not Ui.MenuOpen then openPage("Rewards") end
 end
 State.Changed:Connect(function(data) profile = data; table.clear(pending); dirty = true; greet() end);
-task.defer(greet)
+task.defer(greet);
 (remotes.FranchiseOffer :: RemoteEvent).OnClientEvent:Connect(function(points) offer = points; openPage("Franchise") end)
 task.spawn(function()
 	local lastEpoch = -1
