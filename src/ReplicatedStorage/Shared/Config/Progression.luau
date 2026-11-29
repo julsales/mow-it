@@ -47,7 +47,7 @@ return {
 	-- to the first neighbor (Farmer Joe) for this step.
 	Tutorial = {
 		{ Id = "cut", Title = "Cut your lawn", Text = "Click or tap the grass by your base. Hold to keep cutting.", Stat = "LifetimeGrass", Target = 10, Coins = 20, Clovers = 2 },
-		{ Id = "sell", Title = "Sell your first bale", Text = "Step onto the baler's glowing deck, then click a bale to sell it.", Stat = "SellCount", Target = 1, Coins = 20, Clovers = 3 },
+		{ Id = "sell", Title = "Sell your first bale", Text = "Step onto the baler's deck, then click a bale to sell it.", Stat = "SellCount", Target = 1, Coins = 20, Clovers = 3 },
 		{ Id = "bag", Title = "Carry more grass", Text = "Buy the Plastic Bag at the tool stand on the center island.", Field = "OwnedBackpackIds", Key = "plastic_bag", Coins = 50, Clovers = 5 },
 		{ Id = "job", Title = "Help Farmer Joe", Text = "Talk to Farmer Joe and finish his mowing job.", Stat = "JobsCompleted", Target = 1, Contact = true, Coins = 50, Clovers = 5 },
 		{ Id = "expansion", Title = "Open the Backyard", Text = "Reach Company Level 2, then unlock the Backyard gate.", Field = "UnlockedZoneIds", Key = "backyard", Coins = 150, Clovers = 10 },

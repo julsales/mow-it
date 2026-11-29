@@ -21,6 +21,7 @@ UiKit.Colors = Interface.Colors
 UiKit.Theme = Interface.Theme
 UiKit.Images = Interface.Images
 UiKit.Hud = Interface.Hud
+UiKit.MinTarget = Interface.MinTarget -- smallest button on a phone, in screen pixels
 local T = Interface.Theme
 local H = Interface.Hud
 
@@ -344,12 +345,12 @@ function UiKit.LocalWidth(object: GuiObject): number
 end
 
 -- Keeps a UIScale on `target` matched to its ScreenGui's height. `touch`:
--- the target holds buttons, so it never shrinks them under Interface's
--- MinTarget (44 px, a finger) on phones.
+-- the target is a window full of buttons, so it shrinks less on phones
+-- (Hud.TouchMinScale) to keep them near a finger's size.
 function UiKit.AutoScale(gui: LayerCollector, target: GuiObject, onChange: ((number) -> ())?, touch: boolean?): UIScale
 	local scale = Instance.new("UIScale")
 	scale.Parent = target
-	local floor = if touch then math.min(1, Interface.MinTarget / H.ButtonHeight) else 0
+	local floor = if touch then H.TouchMinScale else 0
 	local function fit()
 		scale.Scale = math.max(floor, UiKit.HudScale(gui.AbsoluteSize))
 		if onChange then onChange(scale.Scale) end

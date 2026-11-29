@@ -51,9 +51,16 @@ function Client.Clock(seconds: number): string
 	return string.format("%d:%02d", seconds // 60, seconds % 60)
 end
 
+-- The tutorial has reached the neighbors (its job step, or it is over).
+function Client.Unlocked(): boolean
+	local profile = State.Get()
+	local step = profile and Rules.TutorialStep(profile)
+	return profile ~= nil and (not step or step.Contact == true)
+end
+
 -- A job can be taken now: none running, not resting, a neighbor to visit.
 function Client.Available(): boolean
-	return Client.Job().Id == "" and Client.Cooldown() == 0 and Client.Contact() ~= nil
+	return Client.Unlocked() and Client.Job().Id == "" and Client.Cooldown() == 0 and Client.Contact() ~= nil
 end
 function Client.Near(id: string): boolean
 	local npc = World.Find(id)
@@ -78,8 +85,7 @@ task.spawn(function()
 		-- The trail to the first neighbor starts on its tutorial step (or
 		-- right away for players past the tutorial), not before the first
 		-- cut and sale.
-		local step = profile and Rules.TutorialStep(profile)
-		if profile and not autoStarted and (not step or step.Contact) then
+		if profile and not autoStarted and Client.Unlocked() then
 			for _, def in Quests.List do
 				if Client.Eligible(def.Id) then
 					autoStarted = true

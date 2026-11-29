@@ -106,36 +106,42 @@ function Hay.AccrueOffline(profile: any, seconds: number): AwayReport?
 	seconds = math.clamp(seconds, 0, Config.Offline.MaxHours * 3600)
 	local state = Hay.State(profile)
 	local level = Hay.Level(profile)
-	local pressed = 0
-	local presses = math.floor(seconds / level.BaleSeconds)
-	for _ = 1, presses do
-		if state.Units <= 0 or Hay.IsStackFull(profile) then
-			break
-		end
-		for _ = 1, level.Batch do
-			if state.Units <= 0 or Hay.IsStackFull(profile) then
-				break
-			end
-			local take = math.min(state.Units, Hay.BaleUnits(profile))
-			local value = state.Value * take / state.Units
-			state.Units -= take
-			state.Value -= value
-			if state.Units <= 0 then
-				state.Units, state.Value = 0, 0
-			end
-			table.insert(state.Bales, { Id = state.NextId, Value = value, Golden = false })
-			state.NextId += 1
-			pressed += 1
-		end
-	end
 	local every = (Config.CustomerEvery.Min + Config.CustomerEvery.Max) / 2
 	local perCustomer = (Config.CustomerBales.Min + Config.CustomerBales.Max) / 2
+	local presses = math.floor(seconds / level.BaleSeconds)
 	local wanted = math.floor(seconds / every * perCustomer)
-	local sold, coins = 0, 0
-	while sold < wanted and #state.Bales > 0 do
-		local bale = table.remove(state.Bales, 1) :: Bale
-		coins += Rules.AwardCoins(profile, bale.Value)
-		sold += 1
+	local pressed, sold, coins = 0, 0, 0
+	-- Pressing and buying go on side by side: the baler fills the stack,
+	-- customers empty it, the baler fills it again, until the time (press
+	-- budget), the grass or the customers run out.
+	while true do
+		local before = pressed + sold
+		while presses > 0 and state.Units > 0 and not Hay.IsStackFull(profile) do
+			presses -= 1
+			for _ = 1, level.Batch do
+				if state.Units <= 0 or Hay.IsStackFull(profile) then
+					break
+				end
+				local take = math.min(state.Units, Hay.BaleUnits(profile))
+				local value = state.Value * take / state.Units
+				state.Units -= take
+				state.Value -= value
+				if state.Units <= 0 then
+					state.Units, state.Value = 0, 0
+				end
+				table.insert(state.Bales, { Id = state.NextId, Value = value, Golden = false })
+				state.NextId += 1
+				pressed += 1
+			end
+		end
+		while sold < wanted and #state.Bales > 0 do
+			local bale = table.remove(state.Bales, 1) :: Bale
+			coins += Rules.AwardCoins(profile, bale.Value)
+			sold += 1
+		end
+		if pressed + sold == before then
+			break
+		end
 	end
 	local tipped = math.min(state.Stock, wanted - sold)
 	if tipped > 0 then

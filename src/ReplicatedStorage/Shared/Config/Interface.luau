@@ -56,6 +56,9 @@ return {
 	MinTarget = 44,
 	Hud = {
 		DesignHeight = 900, MinScale = 0.7, Edge = 16, Top = 24,
+		-- Windows shrink less (buttons about 37 px on a phone, not 30): a
+		-- full 44 px would leave a phone window almost no room for content.
+		TouchMinScale = 0.85,
 		-- Short screens (phones in landscape): tiles go to the top-left corner,
 		-- currencies and storage to a row at the top center (the thumbstick and
 		-- jump button own the bottom corners), the quest card sits under fuel.

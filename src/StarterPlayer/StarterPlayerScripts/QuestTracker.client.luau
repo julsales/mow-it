@@ -22,7 +22,7 @@ holder.AnchorPoint = Vector2.new(1, 0)
 holder.Position = UDim2.new(1, -H.Edge, 0, 0)
 holder.Size = UDim2.fromOffset(H.Tracker.X + 8, H.TrackerTop + H.Tracker.Y)
 holder.Parent = gui
-Ui.AutoScale(gui, holder, nil, true)
+local hudScale = Ui.AutoScale(gui, holder)
 
 local card = Ui.Surface(holder, T.Surface, T.TrackerStroke, 16, 2)
 card.Name = "Tracker"; card.AnchorPoint = Vector2.new(1, 0)
@@ -53,7 +53,12 @@ local action = Ui.Button(card, "Route", "SHOW ROUTE", function()
 	if id then Client.Focus(id) end
 end, "Blue")
 action.AnchorPoint = Vector2.new(0, 1)
-action.Position = UDim2.new(0, 17, 1, -20); action.Size = UDim2.new(1, -34, 0, H.ButtonHeight)
+action.Position = UDim2.new(0, 17, 1, -20)
+-- The card shrinks with the HUD on phones; its button keeps a finger's height.
+local function buttonHeight(): number
+	return math.max(H.ButtonHeight, math.ceil(Ui.MinTarget / hudScale.Scale))
+end
+action.Size = UDim2.new(1, -34, 0, buttonHeight())
 
 -- Phones: the card moves up under fuel and drops its description line so
 -- it clears the jump button.
@@ -122,7 +127,8 @@ local function update()
 			action.Visible = true; alert.Visible = true
 			Ui.Paint(action, "Blue", if Client.Tracked() == contactId then "FOLLOWING TRAIL" else "SHOW ROUTE")
 			objective.Visible = not compact
-			card.Size = UDim2.fromOffset(H.Tracker.X, if compact then H.TrackerHeader + 6 + H.ButtonHeight + 24 else H.Tracker.Y)
+			action.Size = UDim2.new(1, -34, 0, buttonHeight())
+			card.Size = UDim2.fromOffset(H.Tracker.X, if compact then H.TrackerHeader + 6 + buttonHeight() + 24 else H.Tracker.Y)
 		end
 	end
 end
