@@ -118,3 +118,23 @@ Read before working in this repo:
     - colors fit the warm late-afternoon style; no flat placeholder boxes left;
     - first-person view checked for anything held in the hand.
 
+
+## Owner's rules added 2026-11-29
+
+18. **Characters and NPCs are real Roblox avatars.** Every humanoid
+    (customers, farmers, Crew, guides) is an R15 Roblox character dressed
+    with real Roblox catalog items: paid marketplace clothing, UGC
+    accessories, hair, faces and bundles, applied with `HumanoidDescription`
+    and the item's real asset id. Never build a person from parts or draw a
+    lookalike outfit; never invent an asset id.
+19. **Horizontal UI first.** Choices side by side (cards in a row,
+    carousels, button rows). No tall vertical lists or vertical roulette
+    panels for the main action of a screen (the Crew hatch screens are the
+    example to avoid); vertical lists only for long reference text.
+20. **Icons are generated images, never hand-made.** No icon drawn in code,
+    SVG or stacked Frames. Generate with AGY (`agy`), Gemini API as fallback
+    (`~/.config/gemini-key/.env`: never print, source or commit it).
+21. **3D asset audit.** Every model passes the docs/ASSETS.md audit (scripts,
+    scale, pivot, floating/clipping, poly budget, collision, style) before
+    use. Low-poly Blender models preferred; textures in the classic Roblox
+    stud look (flat colours + studs/inlets), no photo or PBR textures.
