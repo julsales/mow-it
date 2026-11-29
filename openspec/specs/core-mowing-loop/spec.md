@@ -14,6 +14,10 @@ The player SHALL be able to swing or drive their equipped tool to cut grass tuft
 - **WHEN** a player swings a tool next to grass in an area they have unlocked and their storage is not full
 - **THEN** the tuft loses health equal to the tool's power, and when its health reaches zero the player gains grass units
 
+#### Scenario: Holding to cut
+- **WHEN** a player holds the click, tap or trigger with a hand tool
+- **THEN** the tool keeps swinging at its own cooldown until released; with the Auto-Swing upgrade a hand tool also cuts while walking, like a mower
+
 #### Scenario: Storage full blocks cutting
 - **WHEN** a player tries to cut while their carried grass equals their storage capacity
 - **THEN** nothing is harvested and the player is told their storage is full
@@ -23,18 +27,22 @@ The player SHALL be able to swing or drive their equipped tool to cut grass tuft
 - **THEN** no grass is harvested from that tuft
 
 ### Requirement: Tagged-variant inventory
-Carried grass SHALL be tracked as a count per variant (for example Normal, Golden, Rainbow), and storage capacity SHALL count the total units across all variants.
+Carried grass SHALL be tracked as a count per variant (for example Normal, Golden, Rainbow), and storage capacity SHALL count the total units across all variants. The carried load SHALL also remember what it is worth: each unit adds its variant multiplier times the grass value of the island it was cut on. The starting storage (Your Pocket) SHALL hold 25 units.
 
 #### Scenario: Carrying mixed variants
 - **WHEN** a player harvests normal and Golden grass
 - **THEN** their inventory shows both counts separately while the total respects the storage cap
 
 ### Requirement: Selling grass
-The player SHALL sell grass through the hay yard at their base: carried grass is loaded into the baler, the baler presses it into hay bales that pile up on a stack, and the player sells bales by clicking them, receiving Coins where each variant pays its own value multiplier and the area value applies. Sold bales SHALL go into the silo, and customers SHALL buy from the silo (never loose grass from the player), paying a tip on top of the sale. Each step (machine working, bales stacking, bales entering the silo, customers walking) SHALL be animated.
+The player SHALL sell grass through the hay yard at their base: carried grass is loaded into the baler, the baler presses it into hay bales that pile up on a stack, and the player sells bales by clicking them, receiving Coins where each variant pays its own value multiplier and each unit pays the grass value of the island it was cut on (never the best island the player has unlocked). Sold bales SHALL go into the silo, and customers SHALL buy from the silo (never loose grass from the player), paying a tip on top of the sale. Each step (machine working, bales stacking, bales entering the silo, customers walking) SHALL be animated.
 
 #### Scenario: Loading the baler
 - **WHEN** a player with carried grass steps onto the baler's loading deck, or onto an island's drop-off pad
 - **THEN** all carried grass is removed from storage and added to the baler's hopper with its value
+
+#### Scenario: Grass keeps its island's value
+- **WHEN** a player who has unlocked Sunny Farm sells grass cut on their base's lawn
+- **THEN** that grass pays the Front Yard value, while grass cut on Sunny Farm pays the Sunny Farm value
 
 #### Scenario: Baling
 - **WHEN** the hopper holds grass and the stack has room
@@ -87,10 +95,10 @@ The HUD SHALL use original transparent icon assets with editable vector masters 
 - **THEN** the corresponding distinct icon and countdown appear while currencies remain independently readable
 
 ### Requirement: Dedicated passes menu and exclusive panels
-The HUD Shop SHALL open a passes catalog. Equipment purchases SHALL remain at physical map stalls. Unpublished or unimplemented pass offers SHALL show Coming soon with checkout disabled; prices SHALL NOT be invented. Menus SHALL have one visible owner, a backdrop and close controls, and rewards SHALL reflow without overlapping values or claim actions on narrow screens.
+The HUD Passes tile SHALL open a passes catalog (it is labelled PASSES, so nobody looks there for tools). Equipment purchases SHALL remain at physical map stalls. Unpublished or unimplemented pass offers SHALL show Coming soon with checkout disabled; prices SHALL NOT be invented. Menus SHALL have one visible owner, a backdrop and close controls, SHALL show the player's Coins and Clovers in their header, SHALL keep buttons at least 44 px tall on phones, and rewards SHALL reflow without overlapping values or claim actions on narrow screens.
 
 #### Scenario: Open passes from HUD
-- **WHEN** the player activates Shop in the HUD
+- **WHEN** the player activates Passes in the HUD
 - **THEN** the passes catalog opens, other menus close, and the equipment shop remains available through world stalls
 
 #### Scenario: Unpublished offer

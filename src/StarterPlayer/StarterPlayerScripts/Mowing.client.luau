@@ -1,7 +1,8 @@
 --!strict
 -- Auto-mow: with a ground tool (mower, rider, tractor) walking is mowing,
--- the client asks to cut every tool cooldown; the server still validates
--- and rate-limits every request. (Sounds live in Audio.client.luau.)
+-- and the Auto-Swing upgrade does the same for hand tools. The client asks
+-- to cut every tool cooldown; the server still validates and rate-limits
+-- every request. (Sounds live in Audio.client.luau.)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tools = require(Shared.Config.Tools)
+local ClientState = require(script.Parent:WaitForChild("ClientState"))
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -26,7 +28,9 @@ end
 local nextAutoCut = 0
 RunService.Heartbeat:Connect(function()
 	local model, ground = localTool()
-	if not model or not ground then
+	local profile = ClientState.Get()
+	local autoSwing = profile ~= nil and (profile.BuffStacks or {}).auto_swing ~= nil
+	if not model or not (ground or autoSwing) then
 		return
 	end
 	local character = player.Character

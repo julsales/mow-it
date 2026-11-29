@@ -11,7 +11,7 @@ export type BackpackDef = {
 }
 
 local Backpacks: { BackpackDef } = {
-	{ Id = "pocket", DisplayName = "Your Pocket", Capacity = 10, Price = 0, RequiredZone = 1 },
+	{ Id = "pocket", DisplayName = "Your Pocket", Capacity = 25, Price = 0, RequiredZone = 1 },
 	{ Id = "plastic_bag", DisplayName = "Plastic Bag", Capacity = 50, Price = 100, RequiredZone = 1 },
 	{ Id = "school_backpack", DisplayName = "School Backpack", Capacity = 150, Price = 400, RequiredZone = 1 },
 	{ Id = "duffel_bag", DisplayName = "Duffel Bag", Capacity = 400, Price = 1_500, RequiredZone = 2 },

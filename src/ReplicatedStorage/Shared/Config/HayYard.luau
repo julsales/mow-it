@@ -68,6 +68,11 @@ local HayYard = {
 	CustomerBales = { Min = 1, Max = 2 }, -- bales one customer buys (two fit under the counter's awning)
 	CustomerWalkSeconds = 6, -- from the spawn marker to the counter; the tip lands then
 	CustomerSpeed = { Min = 7, Max = 16 }, -- studs/s limits when matching that time
+	-- While the player is away the yard keeps working: the baler presses
+	-- what is left in the hopper, customers keep coming (every
+	-- CustomerEvery, on average) and buy the bales waiting on the stack at
+	-- full price, then tip on the silo's stock. Capped at MaxHours.
+	Offline = { MaxHours = 8 },
 
 	-- Baler upgrades (profile.Hay.Level), bought at the baler. A level can
 	-- only be bought once the island `RequiredZone` (index in Zones.luau) is

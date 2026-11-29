@@ -119,7 +119,7 @@ function EconomyService.Harvest(player: Player, position: Vector3, radius: numbe
 			if #cutAt < 40 then table.insert(cutAt, cell.Center) end
 			if math.random() < critChance then gain *= 3 end
 			harvested += gain
-			stored += GrassBag.Add(profile, Weather.Variant(profile), gain)
+			stored += GrassBag.Add(profile, Weather.Variant(profile), gain, Zones.ById[cell.ZoneId].GrassValue)
 			xp += Zones.ById[cell.ZoneId].GrassValue * CompanyLevel.XpPerCutValue
 			Progression.OnCut(player, cell.ZoneId, gain)
 		end

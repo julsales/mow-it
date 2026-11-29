@@ -22,7 +22,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.HayYard)
 local CompanyLevel = require(Shared.Config.CompanyLevel)
-local Zones = require(Shared.Config.Zones)
 local GrassBag = require(Shared.GrassBag)
 local Hay = require(Shared.Hay)
 local Rules = require(Shared.ProgressionRules)
@@ -41,18 +40,10 @@ local nextBaleAt: { [Player]: number } = {}
 local nextCustomerAt: { [Player]: number } = {}
 local rng = Random.new()
 
--- Coins the carried grass is worth: each variant's multiplier, times the
--- best area THIS player has unlocked (helpers on a richer land still sell
--- at their own progression).
+-- Coins the carried grass is worth: each unit at the island it was cut on
+-- (GrassBag keeps that), so an island's lawn is worth the trip.
 function HayService.LoadValue(profile: any): number
-	local bestValue = 1
-	for zoneId in profile.UnlockedZoneIds do
-		local zone = Zones.ById[zoneId]
-		if zone and zone.GrassValue > bestValue then
-			bestValue = zone.GrassValue
-		end
-	end
-	return GrassBag.SellValue(profile, bestValue)
+	return GrassBag.SellValue(profile)
 end
 
 -- The player's own hay yard: the one on their personal base (BaseService).

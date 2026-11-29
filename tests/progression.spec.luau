@@ -31,10 +31,10 @@ return function(M)
 	check(not Rules.MergeCrew(p, a), "caps evolution")
 	p.Level = 20; p.FranchiseRanks.extra_crew_slot = 2
 	check(Rules.CrewSlots(p) == 7, "level and permanent crew slots stack")
-	check(Bag.Add(p, "golden", 8) == 8 and Bag.Add(p, "wet", 5) == 2, "mixed variants respect total capacity")
-	check(Bag.Total(p) == 10 and Bag.SellValue(p, 3) == (8 * 20 + 2 * 2) * 3, "selling uses each variant multiplier")
-	check(Bag.Add(p, "normal", 10) == 0, "full backpack rejects overflow")
-	check(Bag.Add(p, "normal", -10) == 0, "negative grass cannot remove inventory")
+	check(Bag.Add(p, "golden", 8, 3) == 8 and Bag.Add(p, "wet", 20, 1) == 17, "mixed variants respect total capacity")
+	check(Bag.Total(p) == 25 and Bag.SellValue(p) == 8 * 20 * 3 + 17 * 2, "each unit sells at its variant and its own island's value")
+	check(Bag.Add(p, "normal", 10, 1) == 0, "full backpack rejects overflow")
+	check(Bag.Add(p, "normal", -10, 1) == 0, "negative grass cannot remove inventory")
 	Bag.Clear(p); check(Bag.Total(p) == 0, "selling clears all variants")
 	local q = profile(); q.RunCoins = 100000000
 	check(Rules.FranchiseAward(q) == 0, "earnings alone do not skip late-game expansion gate")
@@ -60,10 +60,10 @@ return function(M)
 	local offline = profile(); local uid = Rules.AddCrew(offline, "garden_snail")
 	offline.EquippedCrew = { uid }; offline.Crew[uid].Mode = "Station"; offline.LastSeen = 1000
 	Rules.AccrueOffline(offline, 100000)
-	check(offline.OfflineGrass == 0, "offline cap starts at zero")
-	offline.FranchiseRanks.offline_cap = 1
+	check(offline.OfflineGrass == 72, "offline cap starts at two hours")
+	offline.OfflineGrass = 0; offline.FranchiseRanks.offline_cap = 1
 	Rules.AccrueOffline(offline, 100000)
-	check(offline.OfflineGrass == 72, "offline production caps elapsed time at two hours")
+	check(offline.OfflineGrass == 144, "an offline rank adds two more hours")
 	offline.OfflineGrass = 0; offline.Crew[uid].Mode = "Follow"
 	Rules.AccrueOffline(offline, 100000)
 	check(offline.OfflineGrass == 0, "follow crew do not produce offline")
@@ -83,6 +83,10 @@ return function(M)
 	check(not ready and day == 7, "claimed seventh gift stays selected during cooldown")
 	ready, day = Rules.DailyStatus(daily, daily.DailyClaimAt + Tuning.DailySeconds)
 	check(ready and day == 1, "seventh gift wraps to a new calendar cycle")
+	daily.DailyStreak = 2
+	local midnight = (daily.DailyClaimAt // Tuning.DailySeconds + 1) * Tuning.DailySeconds
+	ready, day = Rules.DailyStatus(daily, midnight + 60)
+	check(ready and day == 3, "a new gift unlocks at the calendar day, not 24 hours later")
 	daily.DailyStreak = 4
 	ready, day = Rules.DailyStatus(daily, daily.DailyClaimAt + Tuning.DailySeconds * 2)
 	check(ready and day == 1, "missing a day restarts calendar consistently with server reward")

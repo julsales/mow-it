@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Admin = require(Shared.Config.Admin)
 local Tools = require(Shared.Config.Tools)
 local Zones = require(Shared.Config.Zones)
+local GrassBag = require(Shared.GrassBag)
 
 local ProfileService = require(script.Parent.ProfileService)
 local LevelService = require(script.Parent.LevelService)
@@ -66,7 +67,7 @@ local COMMANDS: { [string]: (Player, any, any) -> () } = {
 		end
 	end,
 	EmptyBag = function(player, profile)
-		table.clear(profile.GrassByVariant)
+		GrassBag.Clear(profile)
 	end,
 	Teleport = function(player, profile, zoneId)
 		if typeof(zoneId) == "string" then
@@ -76,6 +77,13 @@ local COMMANDS: { [string]: (Player, any, any) -> () } = {
 				end
 			end
 		end
+	end,
+	-- Studio has no saves, so "away" can't happen there: pretend the
+	-- player left Admin.AwayHours ago and run the welcome-back.
+	Away = function(player, profile)
+		profile.LastSeen = os.time() - Admin.AwayHours * 3600
+		ProfileService.WelcomeBack(profile, os.time())
+		profile.LastSeen = os.time()
 	end,
 	FastWalk = function(player)
 		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")

@@ -140,6 +140,7 @@ pages.Economy = function()
 	button(list, 11, "UNLOCK ALL ISLANDS", function() send("UnlockZones") end, "Blue")
 	button(list, 12, "OWN ALL TOOLS", function() send("GiveAllTools") end, "Blue")
 	button(list, 13, "EMPTY GRASS BAG", function() send("EmptyBag") end, "Muted")
+	button(list, 14, "SIMULATE " .. Admin.AwayHours .. "H AWAY", function() send("Away") end, "Muted")
 end
 
 pages.Teleport = function()

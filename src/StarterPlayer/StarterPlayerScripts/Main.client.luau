@@ -49,8 +49,13 @@ toolLabel.Position = UDim2.new(1, -12, 1, -58)
 local notifyLabel = makeLabel("", UDim2.new(0.5, -250, 0, 10), UDim2.new(0, 500, 0, 40))
 notifyLabel.BackgroundTransparency = 1
 notifyLabel.AnchorPoint = Vector2.new(0.5, 0)
--- Under the Company Level bar (top center) and the phone pill row.
-notifyLabel.Position = UDim2.new(0.5, 0, 0, 84)
+-- Under the Company Level bar (top center; on phones under the pill row
+-- and the bar).
+local function placeNotify()
+	notifyLabel.Position = UDim2.new(0.5, 0, 0, if Ui.IsCompact(gui.AbsoluteSize) then Ui.Hud.CompactNotifyTop else 84)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeNotify)
+placeNotify()
 notifyLabel.Size = UDim2.new(0.7, 0, 0, 44)
 local notificationLimit = Instance.new("UISizeConstraint")
 notificationLimit.MaxSize = Vector2.new(500, 60)
@@ -121,29 +126,37 @@ end)
 
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 
--- Cutting input: click / tap / controller trigger. Auto-Swing buff turns
--- this into hold-to-mow on the client; the server still rate-limits.
-local autoSwingHeld = false
+-- Cutting input: click / tap / controller trigger, and holding it keeps
+-- swinging at the tool's own pace (the server still rate-limits).
+local swingHeld = false
+local nextSwing = 0
+local function swing()
+	local now = os.clock()
+	if not profile or Ui.MenuOpen or now < nextSwing then
+		return
+	end
+	local tool = Tools.ById[profile.EquippedToolId]
+	nextSwing = now + (if tool then tool.Cooldown else 0.4) * 1.05;
+	(remotes:WaitForChild("CutRequest") :: RemoteEvent):FireServer()
+end
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or Ui.MenuOpen then
 		return
 	end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch or input.KeyCode == Enum.KeyCode.ButtonR2 then
-		autoSwingHeld = true;
-		(remotes:WaitForChild("CutRequest") :: RemoteEvent):FireServer()
+		swingHeld = true
+		swing()
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch or input.KeyCode == Enum.KeyCode.ButtonR2 then
-		autoSwingHeld = false
+		swingHeld = false
 	end
 end)
 task.spawn(function()
 	while true do
-		task.wait(0.15)
-		if autoSwingHeld and not Ui.MenuOpen and profile and (profile.BuffStacks or {}).auto_swing then
-			(remotes:WaitForChild("CutRequest") :: RemoteEvent):FireServer()
-		end
+		task.wait()
+		if swingHeld then swing() end
 	end
 end);
 

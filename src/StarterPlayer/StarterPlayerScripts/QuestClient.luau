@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Quests = require(Shared.Config.Quests)
 local World = require(Shared.QuestWorld)
+local Rules = require(Shared.ProgressionRules)
 local State = require(script.Parent:WaitForChild("ClientState"))
 local Land = require(script.Parent:WaitForChild("LandState"))
 local Guide = require(script.Parent:WaitForChild("WorldGuide"))
@@ -25,9 +26,41 @@ function Client.Contact(): string?
 	for _, def in Quests.List do if Client.Eligible(def.Id) then return def.Id end end
 	return nil
 end
--- A job can be taken now: no contract running and a neighbor to visit.
+export type Job = { Id: string, Progress: number, Target: number, EndsAt: number, ReadyAt: number }
+
+-- This player's own job (ContractService publishes it on the Player).
+-- Id is "" when no job is running.
+function Client.Job(): Job
+	local player = Players.LocalPlayer
+	return {
+		Id = player:GetAttribute("ContractId") or "",
+		Progress = player:GetAttribute("ContractProgress") or 0,
+		Target = player:GetAttribute("ContractTarget") or 0,
+		EndsAt = player:GetAttribute("ContractEndsAt") or 0,
+		ReadyAt = player:GetAttribute("ContractReadyAt") or 0,
+	}
+end
+
+-- Seconds until the next job can be taken (0 = now).
+function Client.Cooldown(): number
+	return math.max(0, math.ceil(Client.Job().ReadyAt - workspace:GetServerTimeNow()))
+end
+
+-- "m:ss", for job timers and cooldowns.
+function Client.Clock(seconds: number): string
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+-- The tutorial has reached the neighbors (its job step, or it is over).
+function Client.Unlocked(): boolean
+	local profile = State.Get()
+	local step = profile and Rules.TutorialStep(profile)
+	return profile ~= nil and (not step or step.Contact == true)
+end
+
+-- A job can be taken now: none running, not resting, a neighbor to visit.
 function Client.Available(): boolean
-	return (workspace:GetAttribute("ContractId") or "") == "" and Client.Contact() ~= nil
+	return Client.Unlocked() and Client.Job().Id == "" and Client.Cooldown() == 0 and Client.Contact() ~= nil
 end
 function Client.Near(id: string): boolean
 	local npc = World.Find(id)
@@ -49,7 +82,10 @@ task.spawn(function()
 	while true do
 		task.wait(Quests.ScanSeconds)
 		local profile = State.Get()
-		if profile and not autoStarted then
+		-- The trail to the first neighbor starts on its tutorial step (or
+		-- right away for players past the tutorial), not before the first
+		-- cut and sale.
+		if profile and not autoStarted and Client.Unlocked() then
 			for _, def in Quests.List do
 				if Client.Eligible(def.Id) then
 					autoStarted = true
@@ -57,7 +93,7 @@ task.spawn(function()
 				end
 			end
 		end
-		if focus and (not Client.Eligible(focus) or (workspace:GetAttribute("ContractId") or "") ~= "") then Client.Clear() end
+		if focus and (not Client.Eligible(focus) or Client.Job().Id ~= "") then Client.Clear() end
 		local npc, pad = World.Find(focus or "")
 		if focus and pad and npc then Guide.Set("Quest", pad, 10, true) else Guide.Clear("Quest") end
 		if markerRoot ~= npc then
