@@ -24,7 +24,7 @@ sell -> buy -> unlock) before the next starts. Design refs are to
 - [x] 3.4 `Config/Summons.luau` + `Shared/SummonRules.luau` + tests: pity exact, featured 50/50 guarantee, epoch banner same on all servers
 - [x] 3.5 `SummonService` (remote, rate limit, spend, persist, analytics); retire `ProgressionRules.Shelf` and the market UI
 - [x] 3.6 Profile migration: old Crew -> Spirit Shards + one 10x ticket
-- [x] 3.7 Client: SummonPanel (Hatch/Odds/Forge pages), HatchScreen (egg + roulette hatch, 10x grid), EggStands + base Hatchery; shining tuft uses the same reveal
+- [x] 3.7 Client: SummonPanel (Hatch/Odds/Forge pages), HatchScreen (egg + roulette hatch, 10x grid), EggStands + Hatchery on the home island; shining tuft uses the same reveal
 - [x] 3.8 Clover income retune (first summon within 5 min)
 
 ## 4. Phase C: Full roster, Shiny, Traits, Featured rotation

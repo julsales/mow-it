@@ -16,8 +16,8 @@ The left HUD opens Crew, Passes, Quests (Jobs) and Rewards. Crew's panel has
 Hatch, Crew and Forge tabs (plus Rewards, Garden, Franchise). Hatch shows the
 Standard egg and the rotating Featured egg (same on every server, 3 days each):
 1x / 10x paid only with earned Clovers (never sold for Robux), full odds with
-your Luck, pity bars and recent hatches. Every base has a hatchery by the
-spawn whose pedestals open the same page. New players get one free hatch.
+your Luck, pity bars and recent hatches. The hatchery on the home island
+hub has both eggs on pedestals that open the same page. New players get one free hatch.
 Heroes mow with you and use their skill on a cooldown.
 Equip heroes, switch equipped heroes to Station while standing on your own lawn,
 or merge three matching copies. Crew and purchased automation use the same

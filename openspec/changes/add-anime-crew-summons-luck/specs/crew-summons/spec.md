@@ -49,8 +49,8 @@ Each banner SHALL be shown as an egg. A 1x summon SHALL play a hatch animation: 
 - **WHEN** a new player hatches their free starter egg
 - **THEN** the short version of the roulette plays and the hero joins them on the lawn
 
-### Requirement: Hatchery on every base
-Every personal base SHALL have a hatchery by the spawn with the Standard egg and the current Featured egg on pedestals; their prompts SHALL open the eggs in the CREW menu.
+### Requirement: Hatchery on the home island
+The home island hub SHALL have one hatchery with the Standard egg and the current Featured egg on pedestals; their prompts SHALL open the eggs in the CREW menu.
 
 #### Scenario: Prompt
 - **WHEN** a player presses Hatch at a pedestal
