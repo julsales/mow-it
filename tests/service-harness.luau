@@ -31,6 +31,7 @@ local notifications = {}
 local Profiles = {}
 function Profiles.Get(p) return profiles[p] end
 function Profiles.NotifyChanged(p) end
+function Profiles.OnChanged(callback) end
 local Levels = {}
 function Levels.AddXp(p, amount) profiles[p].Xp += amount end
 local Land = {}

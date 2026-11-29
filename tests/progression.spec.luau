@@ -60,10 +60,10 @@ return function(M)
 	local offline = profile(); local uid = Rules.AddCrew(offline, "garden_snail")
 	offline.EquippedCrew = { uid }; offline.Crew[uid].Mode = "Station"; offline.LastSeen = 1000
 	Rules.AccrueOffline(offline, 100000)
-	check(offline.OfflineGrass == 0, "offline cap starts at zero")
-	offline.FranchiseRanks.offline_cap = 1
+	check(offline.OfflineGrass == 72, "offline cap starts at two hours")
+	offline.OfflineGrass = 0; offline.FranchiseRanks.offline_cap = 1
 	Rules.AccrueOffline(offline, 100000)
-	check(offline.OfflineGrass == 72, "offline production caps elapsed time at two hours")
+	check(offline.OfflineGrass == 144, "an offline rank adds two more hours")
 	offline.OfflineGrass = 0; offline.Crew[uid].Mode = "Follow"
 	Rules.AccrueOffline(offline, 100000)
 	check(offline.OfflineGrass == 0, "follow crew do not produce offline")
