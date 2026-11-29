@@ -26,6 +26,7 @@ local function description(def: Crew.CrewDef): HumanoidDescription
 	desc.TorsoColor = look.Outfit
 	desc.LeftLegColor, desc.RightLegColor = look.Pants, look.Pants
 	if look.HairId then desc.HairAccessory = tostring(look.HairId) end
+	desc.Face = look.FaceId or 144075659 -- Roblox "Smile"
 	local scale = look.Scale or 1
 	desc.HeightScale, desc.WidthScale, desc.DepthScale, desc.HeadScale = scale, scale, scale, 1.1
 	return desc
@@ -60,7 +61,14 @@ local function build(def: Crew.CrewDef, folder: Folder)
 		local part = model:FindFirstChild(name) :: BasePart?
 		if part then part.Color = def.Look.Skin end
 	end
-	model:PivotTo(CFrame.new(0, 100, 0))
+	-- Joints and accessory welds only snap into place inside the workspace:
+	-- stand the avatar there (anchored, out of sight) for a moment so every
+	-- part's saved position is right; ViewportFrames show those positions.
+	local root0 = model:FindFirstChild("HumanoidRootPart") :: BasePart
+	root0.Anchored = true
+	model:PivotTo(CFrame.new(0, 2000, 0))
+	model.Parent = workspace
+	task.wait(0.3)
 	HeroModels.Dress(model, def.Id)
 	for _, piece in model:GetDescendants() do
 		if piece:IsA("BasePart") then

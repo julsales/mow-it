@@ -120,7 +120,7 @@ end
 
 local function eggView(parent: Instance, banner, size: number): (ViewportFrame, Model)
 	local egg = EggModels.Build(banner.Egg)
-	local view = Ui.ModelPreview(parent, egg, Vector3.new(0, 0.15, -1), 2.1)
+	local view = Ui.ModelPreview(parent, egg, Vector3.new(0, 0.15, -1), 3)
 	view.AnchorPoint = Vector2.new(0.5, 0.5)
 	view.Size = UDim2.fromOffset(size, size)
 	return view, egg

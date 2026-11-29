@@ -400,7 +400,10 @@ RunService.Heartbeat:Connect(function(dt)
 		local entry = profile.Crew[uid]
 		local hero = heroes[uid]
 		if not entry or not hero then continue end
-		local target = root.Position + Vector3.new(math.cos(index * 2) * Tuning.CrewFollowSpacing, 0, math.sin(index * 2) * Tuning.CrewFollowSpacing)
+		-- Beside the player, left and right in turn (never between the camera
+		-- and the player).
+		local side, rank = if index % 2 == 1 then -1 else 1, math.ceil(index / 2)
+		local target = root.CFrame:PointToWorldSpace(Vector3.new(side * (Tuning.CrewFollowSpacing * 0.7 + rank * 1.5), 0, -0.5 * rank))
 		if entry.Mode == "Station" and entry.Position then target = Vector3.new(table.unpack(entry.Position)) end
 		local hit = workspace:Raycast(target + Vector3.new(0, 8, 0), Vector3.new(0, -50, 0), params)
 		if hit then target = hit.Position end

@@ -52,6 +52,7 @@ export type Look = {
 	Glow: Color3?, -- aura while the skill charges
 	Scale: number?, -- body size (default 1)
 	HairId: number?, -- avatar catalog hair (HairAccessory asset id); nil = bald
+	FaceId: number?, -- avatar face (catalog id); nil = Roblox "Smile"
 }
 
 export type CrewDef = {

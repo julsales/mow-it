@@ -48,4 +48,5 @@ sell -> buy -> unlock) before the next starts. Design refs are to
 - [x] 8.1 Summons as eggs with a classic roulette hatch; first hatches fast; skip on tap
 - [x] 8.2 `EggModels` (one builder, per-banner paint) and `HeroModels` (shared chibi rig, per-hero look, limb swing)
 - [x] 8.3 Heroes play their skill on the lawn (dash and slash, jump and shockwave, spin, lightning, dome, shadow helpers)
-- [ ] 8.4 Upload hero portraits (Interface.Images.Heroes) when the art is approved; cards fall back to 3D / initials
+- [x] 8.4 Upload hero portraits (Interface.Images.Heroes) when the art is approved; cards fall back to 3D / initials
+- [x] 8.5 Heroes are normal R15 player avatars (HeroRigService: HumanoidDescription, catalog hair, hat/prop/back from HeroModels.Dress), default walk/idle/tool animations
