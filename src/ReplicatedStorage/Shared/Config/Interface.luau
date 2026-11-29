@@ -60,7 +60,7 @@ return {
 		-- Window header colour per page family.
 		Headers = {
 			Crew = hex("3F8FD9"), Passes = hex("F2B33A"), Quests = hex("8E4FD0"), Rewards = hex("E0589E"),
-			Garden = hex("6FB533"), Franchise = hex("F2B33A"), Equipment = hex("6FB533"), Backpack = hex("A9744F"),
+			Garden = hex("6FB533"), Franchise = hex("F2B33A"), Equipment = hex("6FB533"),
 			Admin = hex("7C8A91"),
 		},
 	},
@@ -101,12 +101,18 @@ return {
 	Passes = { Upper = 3, UpperHeight = 300, LowerHeight = 196, Gap = 14, Icon = 104, WideIcon = 96, CompactWidth = 620 },
 	-- Item grids (equipment, storage, automation): smallest card width and height.
 	Cards = { MinWidth = 168, Height = 252, CompactHeight = 226, Gap = 12 },
+	-- The hotbar and backpack keep the classic dark look (not redesigned with
+	-- UI v4, by the owner's choice), so they carry their own colours.
 	Backpack = {
-		Slot = 64, Gap = 8, HotbarSlots = 9, Bottom = 14, Radius = 13,
-		FilterHeight = 44, Header = 56,
-		Card = Vector2.new(86, 104), -- backpack cells: icon with the name under it
-		Inventory = Vector2.new(700, 330), Filters = { "All", "Tools", "Crew" },
-		Rarity = { Common = hex("5B4A38"), Uncommon = hex("3F7426"), Rare = hex("2A69A8"), Epic = hex("6C34A8"), Legendary = hex("B06A08") },
+		Slot = 60, Gap = 5, HotbarSlots = 9, Bottom = 8, Radius = 8,
+		Fill = hex("0B2E3D"), FillTransparency = 0.12, PanelTransparency = 0.06, Selected = hex("35DDF4"),
+		SlotStroke = hex("2C8097"), FilterWidth = 70, FilterHeight = 30,
+		Panel = hex("073746"), PanelStroke = hex("31D7EB"), Field = hex("0F495B"), FieldStroke = hex("2C8097"),
+		Text = hex("FFFFFF"), TextMuted = hex("A6CBD7"), Outline = hex("1B2452"),
+		FilterOn = hex("1F94E9"), FilterOnText = hex("071A28"), FilterOff = hex("28687A"),
+		Card = Vector2.new(76, 98), -- backpack cells: icon with the name under it
+		Inventory = Vector2.new(9 * 65 + 15, 300), Filters = { "All", "Tools", "Crew" },
+		Rarity = { Common = hex("A6CBD7"), Uncommon = hex("8DD737"), Rare = hex("35B6FF"), Epic = hex("C066FF"), Legendary = hex("FFB721") },
 	},
 	-- Uploaded from design/art/ui-v4 (ids written by tools/write-ui-images.py).
 	Images = require(script.Parent.UiImages),
