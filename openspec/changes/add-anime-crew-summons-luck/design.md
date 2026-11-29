@@ -269,6 +269,30 @@ hides the offers; restricted players keep the full free path),
 of the Brazilian rule (a probability modifier sold for Robux can count
 as "random advantage"). Default answer for Brazil: keep it off.
 
+### D9a. What a "guaranteed" paid box can and cannot be (Brazil)
+
+Lei 15.211/2025 art. 2º IV defines a loot box as a paid feature giving
+"itens virtuais consumíveis ou de vantagens aleatórias ... sem
+conhecimento prévio de seu conteúdo ou garantia de sua efetiva
+utilidade"; art. 20 bans them in games aimed at or likely used by minors
+(by age rating). Decreto 12.880/2026 art. 23 §1º lets a game ship a
+version without loot boxes or block them by default instead of age
+verification.
+
+- **Still a loot box (banned):** pity ("guaranteed Legendary in 60" is
+  still random until then), a guaranteed rarity with a random hero, a
+  box with one guaranteed slot plus random slots, paid luck potions.
+- **Not a loot box (textual reading):** the player sees exactly what
+  they get before paying: direct purchase of a named item, or a box
+  whose next result is already revealed (Roblox policy lists "outcomes
+  in a disclosed, fixed order" as an allowed treatment).
+- Candidate paid variants, NOT in v1 tasks, only if Julia wants Robux
+  heroes later: (a) **Hero Shop**, a named featured hero sold directly at
+  a high price; (b) **Revealed Summon**, the next Robux summon's result
+  is shown face-up before buying and the following one is revealed after.
+  Both still need `PolicyService` gating and a legal check; (b) is a
+  grey area a regulator could see as circumvention.
+
 ## D10. Architecture (reusable modules)
 
 ```
