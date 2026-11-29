@@ -53,25 +53,29 @@ function Odds.ApplyLuck(rows: { Row }, luck: number, rule: Rule, absorb: string?
 		absorb = best.Id
 	end
 	local boost = Odds.Boost(luck, rule)
-	local others = 0
+	local fixedSum, boosted = 0, 0
 	local out = {}
 	for _, row in base do
 		local chance = row.Chance
-		if row.Id ~= absorb and not (fixed and fixed[row.Id]) then
+		if row.Id == absorb then
+			chance = 0
+		elseif fixed and fixed[row.Id] then
+			fixedSum += chance
+		else
 			chance *= boost
+			boosted += chance
 		end
-		if row.Id ~= absorb then others += chance end
 		table.insert(out, { Id = row.Id, Chance = chance })
 	end
-	-- Never more than 100%: when rare rows would eat the absorb row, scale
-	-- the rare rows down together (their order stays the same).
-	if others > 1 then
-		for _, row in out do
-			row.Chance = if row.Id == absorb then 0 else row.Chance / others
-		end
-	else
-		for _, row in out do
-			if row.Id == absorb then row.Chance = 1 - others end
+	-- Never more than 100%: when the boosted rows would eat the absorb row,
+	-- they share what is left after the fixed rows (their order stays).
+	local room = 1 - fixedSum
+	local scale = if boosted > room and boosted > 0 then room / boosted else 1
+	for _, row in out do
+		if row.Id == absorb then
+			row.Chance = math.max(0, room - boosted * scale)
+		elseif not (fixed and fixed[row.Id]) then
+			row.Chance *= scale
 		end
 	end
 	return out

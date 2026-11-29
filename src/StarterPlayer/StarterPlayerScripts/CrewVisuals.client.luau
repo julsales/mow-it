@@ -280,7 +280,7 @@ local function playSkill(hero: Hero?, def: Crew.CrewDef?, kind: string, position
 	end
 end
 
-(remotes:WaitForChild("CrewSkill") :: RemoteEvent).OnClientEvent:Connect(function(owner: Player, uid: string, kind: string, positions: { Vector3 }, radii: { number })
+;(remotes:WaitForChild("CrewSkill") :: RemoteEvent).OnClientEvent:Connect(function(owner: Player, uid: string, kind: string, positions: { Vector3 }, radii: { number })
 	local character = owner.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local origin = if root then root.Position - Vector3.new(0, 3, 0) else (positions[1] or Vector3.zero)
@@ -296,7 +296,7 @@ end
 end)
 
 -- Golden / Rainbow grass cut: a burst of color everybody nearby sees.
-(remotes:WaitForChild("RareCut") :: RemoteEvent).OnClientEvent:Connect(function(owner: Player, typeId: string, position: Vector3)
+;(remotes:WaitForChild("RareCut") :: RemoteEvent).OnClientEvent:Connect(function(owner: Player, typeId: string, position: Vector3)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root or (root.Position - position).Magnitude > 150 then return end
 	local colors = if typeId == "rainbow"

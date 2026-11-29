@@ -419,6 +419,16 @@ local function addMissing(base: Model, slot: Slot)
 	end
 end
 
+-- Adds pieces that baked bases are missing (never rebuilds the rest).
+function Bases.AddMissing()
+	local folder = SharedBases.Folder()
+	if not folder then return end
+	for _, slot in Bases.Slots do
+		local base = folder:FindFirstChild(slot.Name)
+		if base and base:IsA("Model") then addMissing(base, slot) end
+	end
+end
+
 -- Builds every base that is missing (never touches one that exists), and
 -- returns the ones it built.
 function Bases.Build(kit: Kit): { Model }

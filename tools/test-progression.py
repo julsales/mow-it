@@ -26,7 +26,7 @@ if sources:
 header = '''local M = {}
 local Color3 = { fromRGB = function(...) return {...} end }
 local Random = { new = function(seed)
-    local state = seed % 2147483647
+    local state = (seed or 12345) % 2147483647
     return { NextNumber = function(self)
         state = state * 16807 % 2147483647
         return state / 2147483647
