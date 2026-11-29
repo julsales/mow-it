@@ -78,22 +78,62 @@ local function fade(p: BasePart, seconds: number, goal: { [string]: any }?)
 	Debris:AddItem(p, seconds + 0.1)
 end
 
--- A flat ring on the ground that grows to `radius` and fades.
-local function ring(position: Vector3, radius: number, color: Color3, seconds: number?)
-	local disc = fx(Vector3.new(0.2, 1, 1), CFrame.new(position + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.Material.Neon, Enum.PartType.Cylinder)
-	disc.Transparency = 0.2
-	fade(disc, seconds or 0.5, { Size = Vector3.new(0.2, radius * 2, radius * 2) })
+-- Particle bursts: grass clippings flying up, a soft dust puff, sparkles.
+-- One emitter of each kind lives on a hidden anchor part; Emit() at a
+-- position moves the anchor there first (bursts are short and sequential).
+local anchor = fx(Vector3.one * 0.2, CFrame.new(), Color3.new(), Enum.Material.SmoothPlastic)
+anchor.Transparency = 1
+local function emitter(texture: string, settings: { [string]: any }): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = texture
+	e.Enabled = false
+	for key, value in settings do (e :: any)[key] = value end
+	e.Parent = anchor
+	return e
+end
+local EMITTERS = {
+	Clippings = emitter("rbxasset://textures/particles/sparkles_main.dds", {
+		Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(10, 18), SpreadAngle = Vector2.new(70, 70),
+		Acceleration = Vector3.new(0, -40, 0), Size = NumberSequence.new(0.5, 0.2), Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-300, 300), EmissionDirection = Enum.NormalId.Top, LightEmission = 0,
+	}),
+	Dust = emitter("rbxasset://textures/particles/smoke_main.dds", {
+		Lifetime = NumberRange.new(0.6, 1), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(180, 30),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 4) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) }),
+		Color = ColorSequence.new(Color3.fromRGB(230, 220, 190)), EmissionDirection = Enum.NormalId.Top,
+	}),
+	Sparkle = emitter("rbxassetid://6490035152", {
+		Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(3, 8), SpreadAngle = Vector2.new(180, 180),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 1), NumberSequenceKeypoint.new(1, 0) }),
+		LightEmission = 1, Acceleration = Vector3.new(0, 4, 0), Rotation = NumberRange.new(0, 360),
+	}),
+}
+local GRASS_BITS = ColorSequence.new(Color3.fromRGB(120, 200, 70), Color3.fromRGB(70, 150, 50))
+local function burst(kind: string, position: Vector3, count: number, color: Color3?)
+	local e = EMITTERS[kind]
+	anchor.CFrame = CFrame.new(position + Vector3.new(0, 0.5, 0))
+	if kind == "Clippings" then e.Color = GRASS_BITS elseif color then e.Color = ColorSequence.new(color) end
+	e:Emit(count)
 end
 
--- A slash: a thin bright arc lying over the grass.
-local function slash(position: Vector3, facing: Vector3, radius: number, color: Color3)
-	local cf = CFrame.lookAt(position + Vector3.new(0, 1, 0), position + Vector3.new(0, 1, 0) + facing)
-	local blade = fx(Vector3.new(radius * 2, 0.25, 0.6), cf * CFrame.Angles(0, 0, math.rad(math.random(-20, 20))), color)
-	blade.Transparency = 0.1
-	fade(blade, 0.35, { Size = Vector3.new(radius * 2.4, 0.05, 1.2) })
+-- A soft ring on the ground that grows to `radius` and fades.
+local function ring(position: Vector3, radius: number, color: Color3, seconds: number?)
+	local disc = fx(Vector3.new(0.1, 1, 1), CFrame.new(position + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	disc.Transparency = 0.55
+	fade(disc, seconds or 0.5, { Size = Vector3.new(0.1, radius * 2, radius * 2) })
+end
+
+-- A cut: clippings fly up where the grass falls, with a puff of dust and
+-- a few sparkles in the hero's color.
+local function slash(position: Vector3, _facing: Vector3, radius: number, color: Color3)
+	burst("Clippings", position, math.clamp(math.floor(radius * 2), 4, 14))
+	burst("Dust", position, 2)
+	burst("Sparkle", position, 2, color)
 end
 
 local function bolt(from: Vector3, to: Vector3, color: Color3)
+	burst("Sparkle", to, 4, color)
 	local points = { from }
 	for i = 1, 3 do
 		table.insert(points, from:Lerp(to, i / 4) + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2)
@@ -101,7 +141,7 @@ local function bolt(from: Vector3, to: Vector3, color: Color3)
 	table.insert(points, to)
 	for i = 1, #points - 1 do
 		local a, b = points[i], points[i + 1]
-		local piece = fx(Vector3.new(0.25, 0.25, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), color)
+		local piece = fx(Vector3.new(0.12, 0.12, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), color)
 		fade(piece, 0.3)
 	end
 end
@@ -306,7 +346,13 @@ local function playSkill(hero: Hero?, def: Crew.CrewDef?, kind: string, position
 				task.delay(0.15, function()
 					Sound.Play("SkillBoom")
 					ring(first or origin, radius, color, 0.6)
-					ring(first or origin, radius * 0.6, Color3.new(1, 1, 1), 0.4)
+					-- Clippings fly up all round the shockwave.
+					local center = first or origin
+					for step = 0, 7 do
+						local angle = step * math.pi / 4
+						slash(center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius * 0.7, Vector3.zAxis, 4, color)
+					end
+					burst("Dust", center, 4)
 					if big then task.delay(0.4, function() animate(hero, "Grow", 0, 0.3) end) end
 				end)
 			end)
@@ -324,8 +370,7 @@ local function playSkill(hero: Hero?, def: Crew.CrewDef?, kind: string, position
 		end
 		for index, position in positions do
 			task.delay(0.08 * index, function()
-				local pop = fx(Vector3.one * 1.5, CFrame.new(position + Vector3.new(0, 1, 0)), color, Enum.Material.Neon, Enum.PartType.Ball)
-				fade(pop, 0.35, { Size = Vector3.one * (radii[index] or 4) * 1.6 })
+				slash(position, Vector3.zAxis, radii[index] or 4, color)
 			end)
 		end
 	elseif kind == "Chain" then
@@ -340,14 +385,30 @@ local function playSkill(hero: Hero?, def: Crew.CrewDef?, kind: string, position
 			end)
 		end
 	elseif kind == "Summon" then
+		-- Shadow helpers: dark see-through copies of the hero that mow and fade.
 		for index, position in positions do
-			local helper = fx(Vector3.new(1.4, 1.6, 1.4), CFrame.new(position + Vector3.new(0, 0.8, 0)), Color3.fromRGB(30, 26, 44), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			helper.Transparency = 0.15
-			local hat = fx(Vector3.new(0.8, 1.2, 0.8), CFrame.new(position + Vector3.new(0, 2, 0)), color, Enum.Material.Neon)
-			for _, piece in { helper, hat } do
-				task.delay(1.6, function() fade(piece, 0.4) end)
+			local shadow = def and HeroModels.Get(def.Id) or nil
+			if shadow then
+				for _, piece in shadow:GetDescendants() do
+					if piece:IsA("BasePart") then
+						piece.Anchored = true; piece.CanCollide = false; piece.CanQuery = false
+						if piece.Transparency < 1 then piece.Color = Color3.fromRGB(40, 30, 60); piece.Material = Enum.Material.SmoothPlastic; piece.Transparency = 0.35 end
+					elseif piece:IsA("Decal") or piece:IsA("ParticleEmitter") or piece:IsA("Script") or piece:IsA("LocalScript") then
+						piece:Destroy()
+					end
+				end
+				shadow:ScaleTo(0.6)
+				shadow:PivotTo(CFrame.new(position + Vector3.new(0, ((shadow:GetAttribute("RootHeight") :: number?) or 2) * 0.6, 0)))
+				shadow.Parent = fxFolder
+				task.delay(1.5, function()
+					for _, piece in shadow:GetDescendants() do
+						if piece:IsA("BasePart") and piece.Transparency < 1 then fade(piece, 0.4) end
+					end
+					Debris:AddItem(shadow, 0.6)
+				end)
 			end
-			ring(position, radii[index] or 4, color, 0.5)
+			burst("Dust", position, 3)
+			slash(position, Vector3.zAxis, radii[index] or 4, color)
 		end
 	end
 end
@@ -377,9 +438,7 @@ end)
 	for index, color in colors do
 		task.delay(index * 0.06, function() ring(position, 3 + index * 1.5, color, 0.7) end)
 	end
-	local beam = fx(Vector3.new(1.2, 30, 1.2), CFrame.new(position + Vector3.new(0, 15, 0)), colors[1])
-	beam.Transparency = 0.3
-	fade(beam, 1.2, { Size = Vector3.new(0.1, 40, 0.1) })
+	for _, color in colors do burst("Sparkle", position, 6, color) end
 	if owner == player then Sound.Play("RareCut") end
 end)
 

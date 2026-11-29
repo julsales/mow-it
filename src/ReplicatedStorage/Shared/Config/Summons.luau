@@ -63,5 +63,8 @@ return {
 	MigrationTickets = 10,
 	MigrationShardsPerCopy = 5,
 	MaxPerRequest = 10,
+	-- The egg hatchery (Map/Hatchery): on the home island everybody crosses,
+	-- north of the spawn, its front facing the spawn. Island-local frame.
+	Hatchery = { Island = "front_yard", Offset = CFrame.new(0, 0, -24) * CFrame.Angles(0, math.pi, 0) },
 	RequestCooldown = 1, -- seconds between summon requests
 }

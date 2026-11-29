@@ -120,6 +120,7 @@ if isLandPlace then
 	ToolArtService.Init() -- tool meshes first: the shop displays use them
 	MapService.BuildIfMissing()
 	MapService.BakeBases() -- a place baked before personal bases existed gets them for this session
+	require(Services.Map.Hatchery).BuildIfMissing() -- the egg hatchery on the home island
 	MapService.BakeJetties() -- same for the islands' boat jetties
 	require(Services.Map.ShopDisplay).Refresh() -- baked displays get the current tool art
 	require(Services.BaseService).Init()

@@ -376,66 +376,6 @@ local function buildBase(kit: Kit, parent: Instance, slot: Slot): Model
 	return base
 end
 
--- The egg hatchery by the spawn (spec: crew-summons): a round deck with two
--- pedestals. Each pedestal top is an "EggSpot" (attribute Banner =
--- "standard" | "featured") with a "HatchPrompt"; clients draw the current
--- banner's egg there and the prompt opens the CREW menu's eggs.
-local function buildHatchery(base: Model, frame: CFrame)
-	local hatchery = Props.model("Hatchery", base)
-	-- Sit on the ground that is really there (terrain or the base's parts).
-	local ground = GROUND_TOP
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { hatchery }
-	local hit = Workspace:Raycast(frame.Position + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0), params)
-	if hit then ground = hit.Position.Y end
-	local cf = CFrame.new(frame.Position.X, ground - 0.3, frame.Position.Z) * frame.Rotation
-	Props.disc("Deck", hatchery, cf, 16, 0.6, 0, 0, Props.Colors.Door, Enum.Material.WoodPlanks)
-	Props.disc("Rim", hatchery, cf, 17, 0.3, 0, 0, Props.Colors.Hay, Enum.Material.WoodPlanks)
-	for index, spec in { { X = -3.6, Banner = "standard", Color = Props.Colors.Green }, { X = 3.6, Banner = "featured", Color = Props.Colors.Sell } } do
-		Props.column("Pedestal", hatchery, cf, 2.6, 3.2, spec.X, 0, Props.Colors.Curb, Enum.Material.Slate, 0.6)
-		Props.disc("PedestalTop", hatchery, cf, 3.8, 0.4, spec.X, 0, spec.Color, Enum.Material.SmoothPlastic, 3.2)
-		local spot = Props.make("EggSpot", hatchery, { Size = Vector3.new(2, 0.2, 2), CFrame = Props.at(cf, spec.X, 3.6, 0), Color = spec.Color, Transparency = 1, Solid = false })
-		spot:SetAttribute("Banner", spec.Banner)
-		spot.Locked = false
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.Name = "HatchPrompt"
-		prompt.ActionText = "Hatch"
-		prompt.ObjectText = if spec.Banner == "standard" then "Farm Egg" else "Featured Egg"
-		prompt.KeyboardKeyCode = if index == 1 then Enum.KeyCode.E else Enum.KeyCode.F
-		prompt.MaxActivationDistance = 10
-		prompt.RequiresLineOfSight = false
-		prompt.Parent = spot
-	end
-	local board = Props.make("Sign", hatchery, { Size = Vector3.new(8, 2, 0.4), CFrame = Props.at(cf, 0, 6.6, 1.5), Color = Props.Colors.Door, Material = Enum.Material.WoodPlanks })
-	Props.label(board, Enum.NormalId.Front, "HATCH HEROES", Props.Colors.White)
-	Props.label(board, Enum.NormalId.Back, "HATCH HEROES", Props.Colors.White)
-	for _, x in { -3.6, 3.6 } do
-		Props.column("SignPost", hatchery, cf, 6.6, 0.4, x * 0.9, 1.5, Props.Colors.Door, Enum.Material.Wood)
-	end
-	hatchery.WorldPivot = cf
-end
-
--- Pieces added after bases were first baked: built where they are missing,
--- following the base if it was moved by hand.
-local function addMissing(base: Model, slot: Slot)
-	if not base:FindFirstChild("Hatchery") then
-		local baked = (base:GetAttribute("BakedPivot") :: CFrame?) or slot.Frame
-		local moved = base:GetPivot() * baked:Inverse()
-		buildHatchery(base, moved * inBase(slot, Config.Hatchery.Offset))
-	end
-end
-
--- Adds pieces that baked bases are missing (never rebuilds the rest).
-function Bases.AddMissing()
-	local folder = SharedBases.Folder()
-	if not folder then return end
-	for _, slot in Bases.Slots do
-		local base = folder:FindFirstChild(slot.Name)
-		if base and base:IsA("Model") then addMissing(base, slot) end
-	end
-end
-
 -- Builds every base that is missing (never touches one that exists), and
 -- returns the ones it built.
 function Bases.Build(kit: Kit): { Model }
@@ -452,8 +392,6 @@ function Bases.Build(kit: Kit): { Model }
 			table.insert(built, buildBase(kit, folder :: Instance, slot))
 			task.wait()
 		end
-		local base = (folder :: Instance):FindFirstChild(slot.Name)
-		if base and base:IsA("Model") then addMissing(base, slot) end
 	end
 	return built
 end

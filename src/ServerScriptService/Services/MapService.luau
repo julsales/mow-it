@@ -1258,11 +1258,7 @@ end
 function MapService.BakeBases()
 	local zones = Workspace:FindFirstChild("Zones")
 	local home = zones and zones:FindFirstChild(Geo.Islands[1].Id)
-	if SharedBases.Folder() then
-		Bases.AddMissing() -- pieces added to bases after they were baked (the hatchery)
-		return
-	end
-	if not home then
+	if not home or SharedBases.Folder() then
 		return
 	end
 	rng = Random.new(MapLayout.Seed + 21)
