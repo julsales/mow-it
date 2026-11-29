@@ -58,7 +58,9 @@ RunService.RenderStepped:Connect(function(dt)
 	for _, stand in stands do
 		if check > 5 then place(stand) end
 		if stand.Egg then
-			local base = stand.Spot.CFrame * CFrame.new(0, 0.1 + math.sin(t * 2) * 0.25, 0) * CFrame.Angles(0, t * 0.8, 0)
+			-- Rests on the pedestal (spot = its top) and rocks a little, like
+			-- it is about to hatch.
+			local base = stand.Spot.CFrame * CFrame.new(0, -0.1, 0) * CFrame.Angles(0, t * 0.6, math.sin(t * 3) * 0.06)
 			for _, item in stand.Parts do item.Part.CFrame = base * item.Rel end
 		end
 	end

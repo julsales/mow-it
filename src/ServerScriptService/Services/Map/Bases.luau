@@ -382,13 +382,20 @@ end
 -- banner's egg there and the prompt opens the CREW menu's eggs.
 local function buildHatchery(base: Model, frame: CFrame)
 	local hatchery = Props.model("Hatchery", base)
-	local cf = frame + Vector3.new(0, GROUND_TOP, 0)
+	-- Sit on the ground that is really there (terrain or the base's parts).
+	local ground = GROUND_TOP
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { hatchery }
+	local hit = Workspace:Raycast(frame.Position + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0), params)
+	if hit then ground = hit.Position.Y end
+	local cf = CFrame.new(frame.Position.X, ground - 0.3, frame.Position.Z) * frame.Rotation
 	Props.disc("Deck", hatchery, cf, 16, 0.6, 0, 0, Props.Colors.Door, Enum.Material.WoodPlanks)
 	Props.disc("Rim", hatchery, cf, 17, 0.3, 0, 0, Props.Colors.Hay, Enum.Material.WoodPlanks)
 	for index, spec in { { X = -3.6, Banner = "standard", Color = Props.Colors.Green }, { X = 3.6, Banner = "featured", Color = Props.Colors.Sell } } do
 		Props.column("Pedestal", hatchery, cf, 2.6, 3.2, spec.X, 0, Props.Colors.Curb, Enum.Material.Slate, 0.6)
 		Props.disc("PedestalTop", hatchery, cf, 3.8, 0.4, spec.X, 0, spec.Color, Enum.Material.SmoothPlastic, 3.2)
-		local spot = Props.make("EggSpot", hatchery, { Size = Vector3.new(2, 0.2, 2), CFrame = Props.at(cf, spec.X, 3.7, 0), Color = spec.Color, Transparency = 1, Solid = false })
+		local spot = Props.make("EggSpot", hatchery, { Size = Vector3.new(2, 0.2, 2), CFrame = Props.at(cf, spec.X, 3.6, 0), Color = spec.Color, Transparency = 1, Solid = false })
 		spot:SetAttribute("Banner", spec.Banner)
 		spot.Locked = false
 		local prompt = Instance.new("ProximityPrompt")
