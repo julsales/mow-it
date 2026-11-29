@@ -1,0 +1,43 @@
+## ADDED Requirements
+
+### Requirement: Summon banners paid with earned Clovers
+Players SHALL obtain heroes by summoning on a permanent Standard banner or a rotating Featured banner, one or ten at a time, paying Clovers. Clovers MUST NOT be sold for Robux, and no summon SHALL be purchasable with Robux.
+
+#### Scenario: Ten summons
+- **WHEN** a player with enough Clovers presses Summon x10
+- **THEN** the ten-summon price is deducted once and ten heroes are rolled, saved and revealed
+
+### Requirement: Odds always disclosed
+Every banner SHALL show an "Odds & Details" view listing every possible rarity and hero with numeric percentages that sum to 100% (or are rounded with a disclaimer), including the player's current Luck and pity, before any summon.
+
+#### Scenario: Odds with luck
+- **WHEN** a player with active Luck opens the odds view
+- **THEN** the odds shown are the odds that the next summon will actually use
+
+### Requirement: Pity
+Each banner group SHALL guarantee a Legendary-or-better and a Mythic-or-better within a configured number of summons; counters SHALL persist, reset when that tier or higher is pulled, and be visible.
+
+#### Scenario: Pity reached
+- **WHEN** a player's Legendary counter reaches the configured limit
+- **THEN** that summon is Legendary or better and the counter resets
+
+### Requirement: Featured guarantee
+On the Featured banner, a pull of the featured rarity SHALL be the featured hero at a disclosed chance, and a miss SHALL guarantee the featured hero on the next pull of that rarity.
+
+#### Scenario: Losing then winning the featured roll
+- **WHEN** a player pulls a Legendary that is not the featured one
+- **THEN** their next Legendary on that banner is the featured hero
+
+### Requirement: Same banner everywhere
+The Featured banner and its countdown SHALL be the same on every server at the same time.
+
+#### Scenario: Two servers
+- **WHEN** two players on different servers open the Summon panel at the same time
+- **THEN** they see the same Featured banner and countdown
+
+### Requirement: Free discovery and shards
+Shining tufts in the grass SHALL still grant a free hero, and every summon SHALL grant Spirit Shards by rarity.
+
+#### Scenario: Shining tuft
+- **WHEN** a player cuts a shining tuft
+- **THEN** a hero reveal plays and the hero joins their roster without any purchase
